@@ -8,10 +8,15 @@ from kontrol_algoritmasi import Kontrol_Dijkstra
 dizi_basarili=0#bunları yapmak nasıl aklıam gelmez ilk başta
 yigin_basarili=0
 bellman_basarili=0
+cizge_boyutlari=[(100,"seyrek"),(500,"seyrek"),(1000,"seyrek"),(2000,"seyrek"),(5000,"seyrek"),
+                 (100,"yogun"),(500,"yogun"),(1000,"yogun")]
 for i in range(50):
     #rastgele düğüm ve kenar sayısı belirle
-    dugum_sayisi=random.randint(2,30)
-    kenar_sayisi=random.randint(0,dugum_sayisi*(dugum_sayisi-1))
+    dugum_sayisi,cizge_turu=cizge_boyutlari[i%len(cizge_boyutlari)]
+    if cizge_turu=="seyrek":
+        kenar_sayisi=4*dugum_sayisi
+    else:
+        kenar_sayisi=(dugum_sayisi*dugum_sayisi)//4
 
     #graphı oluştur ve başlangıç düğümünü seç
     cizge=cizge_uret(dugum_sayisi,kenar_sayisi)
@@ -50,7 +55,9 @@ for i in range(50):
         print("Dizi Dijkstra:",sonuc1)
         print("Yigin Dijkstra:",sonuc2)
         print("Bellman Ford:",sonuc3)
-print("------------------------------")
+print()
+print()
+print()#yok ben eşşşeğim 3 tane boşluk için 3 tane print açarım
 print(f"Dizi Dijkstra: {dizi_basarili}/50")
 print(f"Yigin Dijkstra: {yigin_basarili}/50")
 print(f"Bellman Ford: {bellman_basarili}/50")    
