@@ -27,11 +27,3 @@ def Dizi_Dijkstra(cizge,baslangic):
                 mesafe[komsu]=yeni
     return mesafe        
 
-
-cizge=[
-    [(1,3),(2,10)],
-    [(2,2)],
-    []
-]
-
-print(Dizi_Dijkstra(cizge,0))

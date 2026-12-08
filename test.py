@@ -5,11 +5,10 @@ from yigin_dijkstra import Dijkstra_yigin
 from bellman_ford import Bellman_Ford
 from kontrol_algoritmasi import Kontrol_Dijkstra
 
-basarili=0
-basarisiz=0
-
+dizi_basarili=0#bunları yapmak nasıl aklıam gelmez ilk başta
+yigin_basarili=0
+bellman_basarili=0
 for i in range(50):
-
     #rastgele düğüm ve kenar sayısı belirle
     dugum_sayisi=random.randint(2,30)
     kenar_sayisi=random.randint(0,dugum_sayisi*(dugum_sayisi-1))
@@ -23,20 +22,35 @@ for i in range(50):
     sonuc3=Bellman_Ford(cizge,baslangic)
 
     beklenen=Kontrol_Dijkstra(cizge,baslangic)
-
     #sonuçları karşılaştır
-    if sonuc1==beklenen and sonuc2==beklenen and sonuc3==beklenen:
-        basarili+=1
-        print(f"Test {i+1}: PASSED")
+    print(f"\nTest {i+1}:")
+
+    if sonuc1==beklenen:
+        dizi_basarili+=1
+        print("Dizi Dijkstra: PASSED")
     else:
-        basarisiz+=1
-        print(f"Test {i+1}: FAILED")
+        print("Dizi Dijkstra: FAILED")
+
+    if sonuc2==beklenen:
+        yigin_basarili+=1
+        print("Yigin Dijkstra: PASSED")
+    else:
+        print("Yigin Dijkstra: FAILED")
+
+    if sonuc3==beklenen:
+        bellman_basarili+=1
+        print("Bellman Ford: PASSED")
+    else:
+        print("Bellman Ford: FAILED")
+
+    if sonuc1!=beklenen or sonuc2!=beklenen or sonuc3!=beklenen:
         print("Cizge:",cizge)
         print("Baslangic:",baslangic)
+        print("Beklenen:",beklenen)
         print("Dizi Dijkstra:",sonuc1)
         print("Yigin Dijkstra:",sonuc2)
         print("Bellman Ford:",sonuc3)
-
 print("------------------------------")
-print(f"Basarili test: {basarili}/50")
-print(f"Basarisiz test: {basarisiz}/50")
+print(f"Dizi Dijkstra: {dizi_basarili}/50")
+print(f"Yigin Dijkstra: {yigin_basarili}/50")
+print(f"Bellman Ford: {bellman_basarili}/50")    
