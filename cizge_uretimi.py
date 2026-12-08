@@ -3,7 +3,7 @@ def cizge_uret(dugum_sayisi,kenar_sayisi):
     if dugum_sayisi<0 or kenar_sayisi<0:
         raise ValueError("Düğüm ve kenar sayıları negatif olamaz.")
     if kenar_sayisi>dugum_sayisi*(dugum_sayisi-1):
-        raise ValueError("Bu düğüm sayısı için istenen kenar sayısı mümkün değil.")
+        raise ValueError("Bu düğüm sayısı için istenen kenar sayısı mümkün değil")
 
     cizge = [[] for _ in range(dugum_sayisi)]
     kullanilan_kenarlar=set()
