@@ -14,7 +14,6 @@ def cizge_uret(dugum_sayisi,kenar_sayisi):
 
         if baslangic==hedef:
             continue
-
         kenar=(baslangic,hedef)
         if kenar in kullanilan_kenarlar:
             continue
