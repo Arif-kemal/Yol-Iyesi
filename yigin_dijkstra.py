@@ -58,3 +58,4 @@ def Dijkstra_yigin(cizge,baslangic):
                 mesafe[komsu]=yeni_uzaklik
                 yigina_ekle(yigin,yeni_uzaklik,komsu)
     return mesafe                
+
