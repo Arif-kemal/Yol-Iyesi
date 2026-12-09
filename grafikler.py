@@ -3,23 +3,20 @@ import math
 import matplotlib.pyplot as plt
 
 algoritmalar={
-    "Dizi Dijkstra":("Dizi Tabanlı Dijkstra","#0072B2","o"),
-    "Yigin Dijkstra":("Yığın Tabanlı Dijkstra","#D55E00","s"),
-    "Bellman-Ford":("Bellman-Ford","#009E73","^")
+    "Dizi Dijkstra":("Dizi Dijkstra","O(V²)","#0072B2","o"),
+    "Yigin Dijkstra":("Yığın Dijkstra","O((V+E) log V)","#B14C07","s"),
+    "Bellman-Ford":("Bellman-Ford","O(VE)","#007E5F","^")
 }
-
-# Düğüm sayıları ve Bellman-Ford sınırları benchmark ile aynı.
 cizge_turleri={
-    "seyrek":("Seyrek",[100,500,1000,2000,5000,10000],5000),
-    "yogun":("Yoğun",[100,500,1000,2000],1000)
+    "seyrek":("Seyrek","E ≈ 4V",[100,500,1000,2000,5000,10000],5000),
+    "yogun":("Yoğun","E ≈ V²/4",[100,500,1000,2000],1000)
 }
-
-def sonuclari_oku():
+def sonuclari_oku(dosya_adi="sonuclar.csv"):
     sonuclar={}
     gerekli_alanlar=["algoritma","cizge_turu","dugum_sayisi","kenar_sayisi","ortalama_sure_sn",
                      "teorik_karmasiklik","sure_karmasiklik_orani","basarili_kontrol"]
     durum_alanlari=[f"durum_{tekrar}" for tekrar in range(1,8)]
-    with open("sonuclar.csv",newline="",encoding="utf-8") as dosya:
+    with open(dosya_adi,newline="",encoding="utf-8") as dosya:
         okuyucu=csv.DictReader(dosya)
         alanlar=okuyucu.fieldnames or []
         eksik_alanlar=[alan for alan in gerekli_alanlar if alan not in alanlar]
@@ -27,23 +24,24 @@ def sonuclari_oku():
             raise ValueError(f"Eksik sütunlar | {', '.join(eksik_alanlar)}")
         durum_var=any(alan in alanlar for alan in durum_alanlari)
 
-        # Yalnızca yedi kontrolü geçen ölçümleri al.
+        #Yalnızca yedi kontrolü geçen ölçümleri al.
         for satir_no,satir in enumerate(okuyucu,2):
             ad=satir["algoritma"]
             cizge_turu=satir["cizge_turu"]
             try:
                 dugum_sayisi=int(satir["dugum_sayisi"])
                 if ad not in algoritmalar or cizge_turu not in cizge_turleri:
-                    raise ValueError("Bilinmeyen algoritma veya çizge türü.")
-                _,dugum_sayilari,bellman_siniri=cizge_turleri[cizge_turu]
-                if dugum_sayisi not in dugum_sayilari or (ad=="Bellman-Ford" and dugum_sayisi>bellman_siniri):
-                    raise ValueError("Bu düğüm sayısı ölçüm planında yok.")
+                    raise ValueError("bilinmeyen algoritma veya çizge türü.")
+                _,_,dugum_sayilari,bellman_siniri=cizge_turleri[cizge_turu]
+                if dugum_sayisi not in dugum_sayilari:
+                    raise ValueError("Bu düğüm sayısı ölçüm planında yok")
+                if ad=="Bellman-Ford" and dugum_sayisi>bellman_siniri:
+                    raise ValueError("Bellman-Ford düğüm sınırını geçtik kaptan")
                 basarili=int(satir["basarili_kontrol"])
                 if basarili!=7:
                     raise ValueError(f"{basarili}/7 kontrol geçti.")
                 if durum_var and any(satir.get(alan)!="PASSED" for alan in durum_alanlari):
-                    raise ValueError("Tekrar durumları eksik veya başarısız.")
-
+                    raise ValueError("tekrar ederken hata oluştu")
                 kenar_sayisi=int(satir["kenar_sayisi"])
                 ortalama=float(satir["ortalama_sure_sn"])
                 karmasiklik=float(satir["teorik_karmasiklik"])
@@ -51,68 +49,103 @@ def sonuclari_oku():
                 if kenar_sayisi<0 or karmasiklik<=0 or not all(
                     math.isfinite(deger) and deger>=0 for deger in (ortalama,karmasiklik,oran)
                 ):
-                    raise ValueError("Kenar sayısı, süre, karmaşıklık veya oran geçersiz.")
+                    raise ValueError("bir hata var kenar,süre veya karmaşıklık olabilir")
 
                 anahtar=(cizge_turu,ad,dugum_sayisi)
                 if anahtar in sonuclar:
-                    raise ValueError("Yinelenen ölçüm.")
+                    raise ValueError("yinelenen ölçüm")
                 sonuclar[anahtar]=(kenar_sayisi,ortalama,karmasiklik,oran)
             except (TypeError,ValueError) as hata:
                 print(f"Geçersiz sonuç | Satır {satir_no} | {ad} | {cizge_turu} | V={satir['dugum_sayisi']} | {hata}")
     return sonuclar
 
-def grafik_ciz(sonuclar,cizge_turu):
-    tur_adi,dugum_sayilari,bellman_siniri=cizge_turleri[cizge_turu]
-    figur,eksen=plt.subplots(figsize=(9,5.2))
+def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None):
+    tur_adi,yogunluk,dugum_sayilari,bellman_siniri=cizge_turleri[cizge_turu]
+    figur,eksen=plt.subplots(figsize=(10.5,5.6),facecolor="white")
     tum_sureler=[]
-    for ad,(etiket,renk,isaret) in algoritmalar.items():
+    etiketler=[]
+    for ad,(etiket,karmasiklik,renk,isaret) in algoritmalar.items():
         dugumler=[]
         sureler=[]
-        for dugum_sayisi in sorted(dugum_sayilari):
-            if ad=="Bellman-Ford" and dugum_sayisi>bellman_siniri:
+        for dugum_sayisi in dugum_sayilari:
+            if ad=="bellman-ford" and dugum_sayisi>bellman_siniri:
                 continue
             anahtar=(cizge_turu,ad,dugum_sayisi)
             if anahtar not in sonuclar:
-                print(f"Eksik geçerli ölçüm | {etiket} | {tur_adi} | V={dugum_sayisi}")
+                print(f"eksik bir ölçme oldu| {etiket} | {tur_adi} | V={dugum_sayisi}")
                 continue
             dugumler.append(dugum_sayisi)
-            sureler.append(sonuclar[anahtar][1])
+            _,ortalama,_,_=sonuclar[anahtar]
+            sureler.append(ortalama*1000)
         if sureler:
-            eksen.plot(dugumler,sureler,color=renk,marker=isaret,linewidth=2,label=etiket)
+            eksen.plot(dugumler,sureler,color=renk,marker=isaret,linewidth=1.8)
             tum_sureler.extend(sureler)
+            etiketler.append((sureler[-1],dugumler[-1],etiket,karmasiklik,renk))
 
-    eksen.set_title(f"{tur_adi} Çizgelerde Algoritma Performansı",pad=12)
-    eksen.set_xlabel("Düğüm sayısı")
+    figur.suptitle(f"{tur_adi} çizgelerde algoritma performansı",y=0.95,fontsize=15,fontweight="bold")#standartlar sanırım bu vdeioda öyleydi
+    figur.text(0.5,0.89,yogunluk,ha="center",fontsize=11)
+    eksen.set_xlabel("düğüm sayısı(V)")
+    eksen.set_facecolor("white")
     eksen.set_xticks(dugum_sayilari)
-    eksen.set_ylabel("Ortalama çalışma süresi (s)")
-    # Küçük süreler de okunabilsin.
-    if tum_sureler and min(tum_sureler)>0:
+    sag_sinir=dugum_sayilari[-1]*1.32
+    eksen.set_xlim(0,sag_sinir)
+    eksen.tick_params(axis="x",labelsize=9)
+    eksen.margins(y=0.12)
+    logaritmik=len(tum_sureler)>0 and min(tum_sureler)>0
+    if logaritmik:
         eksen.set_yscale("log")
-        eksen.set_ylabel("Ortalama çalışma süresi (s, log ölçek)")
-    eksen.set_axisbelow(True)
-    eksen.grid(alpha=0.25)
-    if tum_sureler:
-        eksen.legend(loc="upper left")
+        eksen.set_ylabel("ortalama çalışma süresi(ms,log ölçek)")
     else:
-        eksen.text(0.5,0.5,"Geçerli ölçüm yok",ha="center",va="center",transform=eksen.transAxes)
-    figur.tight_layout()
-    figur.savefig(f"{cizge_turu}.png",dpi=300)
+        eksen.set_ylabel("ortalama çalışma süresi (ms)")
+    eksen.set_axisbelow(True)
+    eksen.grid(color="#dce2e7",linewidth=0.7)
+    alt,ust=eksen.get_ylim()
+    if logaritmik:
+        alt,ust=math.log10(alt),math.log10(ust)
+    etiketler.sort()
+    bosluk=0.12
+    alt_sinir=0.08
+    for i,(sure,dugum,etiket,karmasiklik,renk) in enumerate(etiketler):
+        if logaritmik:
+            yukseklik=math.log10(sure)
+        else:
+            yukseklik=sure
+        konum=(yukseklik-alt)/(ust-alt)
+        if dugum<dugum_sayilari[-1]:
+            konum-=0.14
+        ust_sinir=0.92-(len(etiketler)-i-1)*bosluk
+        konum=max(alt_sinir,min(konum,ust_sinir))
+        alt_sinir=konum+bosluk
+        eksen.annotate(f"{etiket}\n{karmasiklik}",xy=(dugum,sure),
+                       xytext=(dugum/sag_sinir+0.025,konum),textcoords="axes fraction",
+                       color=renk,fontsize=9,va="center",
+                       arrowprops={"arrowstyle":"-","color":renk,"linestyle":":","linewidth":0.8})
+    if not etiketler:
+        eksen.text(0.5,0.5,"geçerli ölçüm bulamadım",ha="center",va="center",transform=eksen.transAxes)
+
+    figur.text(0.5,0.028,"V: Düğüm sayısı    E: Kenar sayısı    Her ölçüm 7 tekrarın ortalamasıdır.\n"
+               "zaman düz bir çemberdir",ha="center",fontsize=9)
+    figur.subplots_adjust(left=0.10,right=0.965,bottom=0.19,top=0.84)
+    if dosya_adi is None:
+        dosya_adi=f"{cizge_turu}.png"
+    figur.savefig(dosya_adi,dpi=300)
+    return figur
 
 def tabloyu_yaz(sonuclar):
-    baslik=f"{'Algoritma':<22} {'Çizge':<6} {'Düğüm':>5} {'Kenar':>7} {'Ort. (s)':>11} {'Teorik T':>11} {'Süre / T':>11}"
+    baslik=f"{'Algoritma':<15} {'Çizge':<6} {'Düğüm':>5} {'Kenar':>7} {'Ort. (s)':>11} {'Teorik T':>11} {'Süre / T (s)':>12}"
     print(f"\n{baslik}")
     print("-"*len(baslik))
     for cizge_turu,ad,dugum_sayisi in sorted(sonuclar):
         kenar_sayisi,ortalama,karmasiklik,oran=sonuclar[cizge_turu,ad,dugum_sayisi]
         etiket=algoritmalar[ad][0]
         tur_adi=cizge_turleri[cizge_turu][0]
-        print(f"{etiket:<22} {tur_adi:<6} {dugum_sayisi:>5} {kenar_sayisi:>7} {ortalama:>11.6g} {karmasiklik:>11.6g} {oran:>11.6g}")
+        print(f"{etiket:<15} {tur_adi:<6} {dugum_sayisi:>5} {kenar_sayisi:>7} {ortalama:>11.6g} {karmasiklik:>11.6g} {oran:>12.6g}")
 
 if __name__=="__main__":
     try:
         sonuclar=sonuclari_oku()
     except (OSError,ValueError,csv.Error) as hata:
-        raise SystemExit(f"sonuclar.csv okunamadı | {hata}")
+        raise SystemExit(f"sonuclar.csv okuyamadım | {hata}")
     for cizge_turu in cizge_turleri:
         grafik_ciz(sonuclar,cizge_turu)
     tabloyu_yaz(sonuclar)

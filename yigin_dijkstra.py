@@ -1,12 +1,11 @@
 def yukari_tasi(yigin,indeks):
     while indeks>0:
-        parent=(indeks-1)//2
-        if yigin[indeks]<yigin[parent]:
-            yigin[indeks],yigin[parent]=yigin[parent],yigin[indeks]
-            yukari_tasi(yigin,parent)#aı'a kontrol ettirirken burda indeks=parent dememi söylüyor ama bu kod %100 el yapımı olacak ülen
+        ust=(indeks-1)//2
+        if yigin[indeks]<yigin[ust]:
+            yigin[indeks],yigin[ust]=yigin[ust],yigin[indeks]
+            yukari_tasi(yigin,ust)
         else:
-            break    
-
+            break
 def asagi_tasi(yigin,indeks):
     n=len(yigin)
     while True:
@@ -23,11 +22,9 @@ def asagi_tasi(yigin,indeks):
             indeks=kucuk
         else:
             break
-
 def yigina_ekle(yigin,uzaklik,dugum):
     yigin.append((uzaklik,dugum))
     yukari_tasi(yigin,len(yigin)-1)
-
 
 def yigindan_cikar(yigin):
     if len(yigin)==0:
@@ -46,16 +43,14 @@ def Dijkstra_yigin(cizge,baslangic):
 
     yigina_ekle(yigin,0,baslangic)
 
-    while len(yigin)>0:#varya burda n2=len(yigin) demiştim süreklihata veriyordu
+    while len(yigin)>0:
         uzaklik,secilen=yigindan_cikar(yigin)
 
         if uzaklik>mesafe[secilen]:
             continue
-
         for komsu,agirlik in cizge[secilen]:
             yeni_uzaklik=uzaklik+agirlik
             if yeni_uzaklik<mesafe[komsu]:
                 mesafe[komsu]=yeni_uzaklik
                 yigina_ekle(yigin,yeni_uzaklik,komsu)
-    return mesafe                
-
+    return mesafe

@@ -4,24 +4,23 @@ def Bellman_Ford(cizge,baslangic):
     mesafe[baslangic]=0
 
     for i in range(n-1):
-        degisim=False 
+        degisim=False
         for dugum in range(n):
-            if mesafe[dugum]==float("inf"):#ualsilmamis düğüm
+            if mesafe[dugum]==float("inf"):#daha ualşamdığımız sonsuz olsun
                 continue
-
             for komsu,agirlik in cizge[dugum]:
                 yeni_uzaklik=mesafe[dugum]+agirlik
 
                 if yeni_uzaklik<mesafe[komsu]:
                     mesafe[komsu]=yeni_uzaklik
-                    degisim=True 
+                    degisim=True
         if degisim==False:
             break
 
-    #negtif loop kontrolü
+    #negatif loop kontrolü
     for dugum in range(n):
         for komsu,agirlik in cizge[dugum]:
             if mesafe[dugum]+agirlik<mesafe[komsu]:
-                print("negatif döngü var burda hata oluşur")
+                print("Negatif çevrim bulundu.")
                 return None
     return mesafe
