@@ -8,16 +8,15 @@ def sonucu_kontrol_et(ad,algoritma,cizge,baslangic,beklenen):
     except Exception as hata:
         print(f"{ad}: ERROR | Hata: {type(hata).__name__} {hata}")
         return False
-
     if beklenen is None:
         dogru=sonuc is None
     else:
         dogru=sonuc==beklenen
 
     if dogru:
-        print(f"{ad}: PASSED | Bulunan: {sonuc}")
+        print(f"{ad}: PASSED | bulunan: {sonuc}")
         return True
-    print(f"{ad}: FAILED | Bulunan: {sonuc}")
+    print(f"{ad}: FAILED | bulunan: {sonuc}")
     return False
 
 sonsuz=float("inf")
@@ -33,7 +32,6 @@ negatif_kenar_testleri=[
     #1'e 2, 2'ye 2+1=3. Negatif kenarın olduğu 3 ve 4'e yol yok.
     ([[(1,2),(2,5)],[(2,1)],[],[(4,-4)],[]],0,[0,2,3,sonsuz,sonsuz])
 ]
-
 negatif_cevrim_testleri=[
     #0->1->0, toplam -4+1=-3.
     ([[(1,-4)],[(0,1)]],0),
@@ -46,16 +44,15 @@ negatif_cevrim_testleri=[
     #1'den 2'ye ulaşılır. 2->3->2, toplam -5+1=-4.
     ([[(1,1)],[(0,-1),(2,2)],[(3,-5)],[(2,1)],[]],1)
 ]
-
-print("Negatif kenar testleri")
+print("negatif kenar testleri")
 dizi_basarili=0
 yigin_basarili=0
 bellman_basarili=0
 for i,(cizge,baslangic,beklenen) in enumerate(negatif_kenar_testleri,1):
     print(f"\nTest {i}:")
     print("Cizge:",cizge)
-    print("Baslangic:",baslangic)
-    print("Beklenen:",beklenen)
+    print("baslangic:",baslangic)
+    print("beklenen:",beklenen)
 
     if i==2:
         print("Beklenen Dizi Dijkstra sınırlaması | 2->1, işlenmiş olan 1'in mesafesini düşürür. 1->3 tekrar denenmez.")
@@ -71,30 +68,29 @@ for i,(cizge,baslangic,beklenen) in enumerate(negatif_kenar_testleri,1):
         print("Bellman Ford için uygulama hatası.")
 
 print("\nNegatif kenar özeti")
-print(f"Dizi Dijkstra: {dizi_basarili}/{len(negatif_kenar_testleri)}")
-print(f"Yigin Dijkstra: {yigin_basarili}/{len(negatif_kenar_testleri)}")
-print(f"Bellman Ford: {bellman_basarili}/{len(negatif_kenar_testleri)}")
-print("Dijkstra için PASSED yalnızca ilgili örneği doğrular. Klasik Dijkstra'nın garantisi negatif olmayan kenarlar içindir.")
-print("Yığın sürümü, mesafesi iyileşen düğümü yeniden kuyruğa ekler.")
+print(f"dizi Dijkstra: {dizi_basarili}/{len(negatif_kenar_testleri)}")
+print(f"yigin Dijkstra: {yigin_basarili}/{len(negatif_kenar_testleri)}")
+print(f"bellman Ford: {bellman_basarili}/{len(negatif_kenar_testleri)}")
+print("dijkstra da negatfilik doğru sonuç garantisi düşüktür ve loopa girebilir")
+print("Yığın da mesafesi iyileşen düğümü yeniden kuyruğa eklenir")
 
-print("\nNegatif çevrim testleri")
+print("\nnegatif çevrim testleri")
 cevrim_basarili=0
 for i,(cizge,baslangic) in enumerate(negatif_cevrim_testleri,1):
     beklenen=None
     print(f"\nTest {i}:")
     print("Cizge:",cizge)
-    print("Baslangic:",baslangic)
-    print("Beklenen:",beklenen)
+    print("bslangic:",baslangic)
+    print("beklenen:",beklenen)
 
     #negatif çevrimde sadece Bellman Ford'u çalıştır.
-    print("Dizi Dijkstra: SKIPPED")
-    print("Yigin Dijkstra: SKIPPED")
+    print("dizi dijkstra: SKIPPED")
+    print("yigin dijkstra: SKIPPED")
     if sonucu_kontrol_et("Bellman Ford",Bellman_Ford,cizge,baslangic,beklenen):
         cevrim_basarili+=1
     else:
-        print("Bellman Ford için uygulama hatası.")
-
-print("\nNegatif çevrim özeti")
-print(f"Bellman Ford: {cevrim_basarili}/{len(negatif_cevrim_testleri)}")
-print(f"Dizi Dijkstra: SKIPPED ({len(negatif_cevrim_testleri)})")
-print(f"Yigin Dijkstra: SKIPPED ({len(negatif_cevrim_testleri)})")
+        print("bellman fordda uygulama hatası")
+print("\nnegatif çevrim çıktısı")
+print(f"bellman Ford: {cevrim_basarili}/{len(negatif_cevrim_testleri)}")
+print(f"dizi dijkstra: SKIPPED ({len(negatif_cevrim_testleri)})")
+print(f"yigin dijkstra: SKIPPED ({len(negatif_cevrim_testleri)})")
