@@ -68,7 +68,7 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None):
         dugumler=[]
         sureler=[]
         for dugum_sayisi in dugum_sayilari:
-            if ad=="bellman-ford" and dugum_sayisi>bellman_siniri:
+            if ad=="Bellman-Ford" and dugum_sayisi>bellman_siniri:
                 continue
             anahtar=(cizge_turu,ad,dugum_sayisi)
             if anahtar not in sonuclar:
