@@ -6,121 +6,90 @@ from yigin_dijkstra import Dijkstra_yigin
 from bellman_ford import Bellman_Ford
 from kontrol_algoritmasi import Kontrol_Dijkstra
 
-algoritma_adlari=("Dizi Dijkstra","Yığın Dijkstra","Bellman-Ford")
-
-def mesafeler_gecerli(mesafeler,dugum_sayisi,baslangic):
-    if not isinstance(mesafeler,list) or len(mesafeler)!=dugum_sayisi:
-        return False
-    return mesafeler[baslangic]==0 and all(
-        type(mesafe) in (int,float) and mesafe>=0 for mesafe in mesafeler
-    )
-
-def algoritma_sonucu(algoritma,cizge,baslangic,beklenen):
+def algoritmayi_kontrol_et(ad,algoritma,cizge,baslangic,beklenen):
     try:
         bulunan=algoritma(cizge,baslangic)
     except Exception as hata:
-        return {"durum":"ERROR","mesafeler":[],"ayrinti":f"{type(hata).__name__} {hata}"}
+        print(f"{ad}: ERROR\n{hata}")
+        return "ERROR",None
     if beklenen is None:
-        durum="ERROR"
-        ayrinti="NetworkX referansı geçersiz veya alınamadı."
-    elif not mesafeler_gecerli(bulunan,len(cizge),baslangic):
-        durum="FAILED"
-        ayrinti="Geçersiz mesafe listesi."
-    elif bulunan!=beklenen:
-        durum="FAILED"
-        ayrinti="Mesafeler NetworkX referansından farklı."
-    else:
-        durum="PASSED"
-        ayrinti=""
+        print(f"{ad}: ERROR")
+        return "ERROR",bulunan
     if not isinstance(bulunan,list):
-        bulunan=[]
-    elif durum!="PASSED":
-        bulunan=[deger if type(deger) in (int,float) else "Geçersiz değer" for deger in bulunan]
-    return {"durum":durum,"mesafeler":bulunan,"ayrinti":ayrinti}
+        print(f"{ad}: FAILED\nbeklenen: mesafe listesi   bulunan: {type(bulunan).__name__}")
+        return "FAILED",bulunan
+    if len(bulunan)!=len(beklenen):
+        print(f"{ad}: FAILED\nbeklenen: {len(beklenen)} mesafe   bulunan: {len(bulunan)} mesafe")
+        return "FAILED",bulunan
+    #ilk farklı mesafeyi yaz
+    for beklenen_mesafe,bulunan_mesafe in zip(beklenen,bulunan):
+        if type(bulunan_mesafe) not in (int,float):
+            print(f"{ad}: FAILED\nbeklenen: {beklenen_mesafe}   bulunan: geçersiz mesafe ({type(bulunan_mesafe).__name__})")
+            return "FAILED",bulunan
+        if bulunan_mesafe!=beklenen_mesafe:
+            print(f"{ad}: FAILED\nbeklenen: {beklenen_mesafe}   bulunan: {bulunan_mesafe}")
+            return "FAILED",bulunan
+    print(f"{ad}: PASSED")
+    return "PASSED",bulunan
 
-def dogruluk_ozeti(sonuc):
-    toplam=sonuc["toplam"]
-    oran=100*sonuc["tumu"]/toplam if toplam else 0
-    return (
-        f"Toplam test: {toplam}\n"
-        f"Dizi Dijkstra: {sonuc['dizi']}/{toplam}\n"
-        f"Yığın Dijkstra: {sonuc['yigin']}/{toplam}\n"
-        f"Bellman-Ford: {sonuc['bellman']}/{toplam}\n"
-        f"Tüm algoritmaların başarılı olduğu testler: {sonuc['tumu']}/{toplam}\n"
-        f"Başarı oranı: %{oran:g}\n"
-        f"Toplam geçen süre: {sonuc['sure']:.3f} sn"
-    )
-
-def testleri_calistir(test_sayisi=50,tohum=2026,bildir=None):
+def testleri_calistir(test_sayisi=50,tohum=2026):
     basla=time.perf_counter()
     random.seed(tohum)
-    cizge_boyutlari=[(100,"seyrek"),(500,"seyrek"),(1000,"seyrek"),(2000,"seyrek"),(5000,"seyrek"),
-                     (100,"yogun"),(500,"yogun"),(1000,"yogun")]
-    algoritmalar=(Dizi_Dijkstra,Dijkstra_yigin,Bellman_Ford)
+    boyutlar=[(100,"seyrek"),(500,"seyrek"),(1000,"seyrek"),(2000,"seyrek"),
+              (5000,"seyrek"),(100,"yoğun"),(500,"yoğun"),(1000,"yoğun")]
+    algoritmalar=(("dizi dijkstra",Dizi_Dijkstra),("yığın dijkstra",Dijkstra_yigin),
+                  ("bellman-ford",Bellman_Ford))
     basarilar=[0,0,0]
-    tumu_basarili=0
     cikis_kodu=0
 
     for i in range(test_sayisi):
-        dugum_sayisi,cizge_turu=cizge_boyutlari[i%len(cizge_boyutlari)]
-        if cizge_turu=="seyrek":
-            kenar_sayisi=4*dugum_sayisi
-        else:
-            kenar_sayisi=(dugum_sayisi*dugum_sayisi)//4
-        cizge=cizge_uret(dugum_sayisi,kenar_sayisi)
-        baslangic=random.randrange(dugum_sayisi)
-        referans_hatasi=""
+        v,tur=boyutlar[i%len(boyutlar)]
+        e=4*v if tur=="seyrek" else v*v//4
+        cizge=cizge_uret(v,e)
+        baslangic=random.randrange(v)
+        if i>0:
+            print()
+        print(f"{i+1} {tur} graph\n")
         try:
             beklenen=Kontrol_Dijkstra(cizge,baslangic)
-            if not mesafeler_gecerli(beklenen,dugum_sayisi,baslangic):
-                raise ValueError("Geçersiz mesafe listesi.")
+            if (not isinstance(beklenen,list) or len(beklenen)!=v or beklenen[baslangic]!=0
+                    or any(type(mesafe) not in (int,float) or not mesafe>=0 for mesafe in beklenen)):
+                raise ValueError("geçersiz mesafe listesi")
         except Exception as hata:
+            print(f"networkx: ERROR\n{hata}")
             beklenen=None
-            referans_hatasi=f"NetworkX referansı alınamadı. {hata}"
 
-        #bir algoritmanın hatası diğerlerini etkilemesin
         sonuclar=[]
-        for sira,algoritma in enumerate(algoritmalar):
-            sonuc=algoritma_sonucu(algoritma,cizge,baslangic,beklenen)
-            sonuclar.append(sonuc)
-            if sonuc["durum"]=="PASSED":
+        for sira,(ad,algoritma) in enumerate(algoritmalar):
+            durum,bulunan=algoritmayi_kontrol_et(ad,algoritma,cizge,baslangic,beklenen)
+            sonuclar.append(bulunan)
+            if durum=="PASSED":
                 basarilar[sira]+=1
-            elif sonuc["durum"]=="ERROR":
+            elif durum=="ERROR":
                 cikis_kodu=2
             elif cikis_kodu==0:
                 cikis_kodu=1
 
-        if all(sonuc["durum"]=="PASSED" for sonuc in sonuclar):
-            tumu_basarili+=1
-        uyari=referans_hatasi
         dizi,yigin,bellman=sonuclar
-        if beklenen is not None and len(dizi["mesafeler"])==dugum_sayisi:
-            if dizi["mesafeler"]==yigin["mesafeler"]==bellman["mesafeler"] and dizi["mesafeler"]!=beklenen:
-                uyari="Üç algoritma aynı sonucu buldu ancak NetworkX referansı farklı."
+        if beklenen is not None and isinstance(dizi,list) and dizi==yigin==bellman and dizi!=beklenen:
+            print("uyarı: üç algoritma aynı sonucu verdi ancak networkx sonucu farklı")
 
-        if bildir is not None:
-            bildir("test",{"no":i+1,"tur":cizge_turu,"v":dugum_sayisi,"e":kenar_sayisi,
-                           "baslangic":baslangic,"beklenen":beklenen,"sonuclar":sonuclar,"uyari":uyari})
-        else:
-            tur_adi="Seyrek" if cizge_turu=="seyrek" else "Yoğun"
-            print(f"Test {i+1} | {tur_adi} | {dugum_sayisi} düğüm, {kenar_sayisi} kenar | Başlangıç {baslangic}")
-            for ad,sonuc in zip(algoritma_adlari,sonuclar):
-                print(f"{ad}: {sonuc['durum']} {sonuc['ayrinti']}".rstrip())
-            if uyari:
-                print(uyari)
+    sure=time.perf_counter()-basla
+    toplam=test_sayisi*len(algoritmalar)
+    basarili=sum(basarilar)
+    oran=100*basarili/toplam if toplam else 0
+    print("\ntestler tamamlandı\n")
+    for (ad,_),sayi in zip(algoritmalar,basarilar):
+        print(f"{ad}: {sayi}/{test_sayisi}")
+    print(f"\ntoplam: {basarili}/{toplam}")
+    print(f"doğruluk oranı: %{oran:.2f}".rstrip("0").rstrip("."))
+    print(f"toplam süre: {sure:.2f} saniye")
+    return cikis_kodu
 
-    sonuc={"dizi":basarilar[0],"yigin":basarilar[1],"bellman":basarilar[2],
-           "tumu":tumu_basarili,"toplam":test_sayisi,"tohum":tohum,
-           "sure":time.perf_counter()-basla,"cikis_kodu":cikis_kodu}
-    if bildir is not None:
-        bildir("ozet",sonuc)
-    else:
-        print(f"\n{dogruluk_ozeti(sonuc)}")
-    return sonuc
 if __name__=="__main__":
     try:
         sonuc=testleri_calistir()
     except Exception as hata:
-        print(f"Çalışma hatası. {hata}")
+        print(f"ERROR: {hata}")
         raise SystemExit(2)
-    raise SystemExit(sonuc["cikis_kodu"])
+    raise SystemExit(sonuc)

@@ -16,7 +16,6 @@ def Bellman_Ford(cizge,baslangic):
                     degisim=True
         if degisim==False:
             break
-
     #negatif loop kontrolü
     for dugum in range(n):
         for komsu,agirlik in cizge[dugum]:

@@ -1,7 +1,6 @@
 import csv
 import math
 from matplotlib.figure import Figure
-from benchmark import bilimsel_oran,tekrar_sayisi,teorik_deger,turkce_sayi
 
 algoritmalar={
     "Dizi Dijkstra":("Dizi Dijkstra","O(V²)","#0072B2","o"),
@@ -12,18 +11,15 @@ cizge_turleri={
     "seyrek":("Seyrek","E ≈ 4V",[100,500,1000,2000,5000,10000],5000),
     "yogun":("Yoğun","E ≈ V²/4",[100,500,1000,2000],1000)
 }
-def sonuclari_oku(dosya_adi="sonuclar.csv",ayrintili=False):
+def sonuclari_oku(dosya_adi="sonuclar.csv"):
+    tekrar_sayisi=7
     sonuclar={}
-    ayrintilar=[]
-    sure_alanlari=[f"sure_{tekrar}_sn" for tekrar in range(1,tekrar_sayisi+1)]
     gerekli_alanlar=["algoritma","cizge_turu","dugum_sayisi","kenar_sayisi","ortalama_sure_sn",
                      "teorik_karmasiklik","sure_karmasiklik_orani","basarili_kontrol"]
     durum_alanlari=[f"durum_{tekrar}" for tekrar in range(1,tekrar_sayisi+1)]
     with open(dosya_adi,newline="",encoding="utf-8") as dosya:
         okuyucu=csv.DictReader(dosya)
         alanlar=okuyucu.fieldnames or []
-        if ayrintili:
-            gerekli_alanlar+=["baslangic"]+sure_alanlari
         eksik_alanlar=[alan for alan in gerekli_alanlar if alan not in alanlar]
         if eksik_alanlar:
             raise ValueError(f"Eksik sütunlar | {', '.join(eksik_alanlar)}")
@@ -58,48 +54,20 @@ def sonuclari_oku(dosya_adi="sonuclar.csv",ayrintili=False):
                 anahtar=(cizge_turu,ad,dugum_sayisi)
                 if anahtar in sonuclar:
                     raise ValueError("yinelenen ölçüm")
-                if ayrintili:
-                    baslangic=int(satir["baslangic"])
-                    sureler=[float(satir[alan]) for alan in sure_alanlari]
-                    beklenen_kenar=4*dugum_sayisi if cizge_turu=="seyrek" else dugum_sayisi**2//4
-                    if kenar_sayisi!=beklenen_kenar or not 0<=baslangic<dugum_sayisi:
-                        raise ValueError("Kenar sayısı veya başlangıç düğümü geçersiz.")
-                    if not all(math.isfinite(sure) and sure>=0 for sure in sureler):
-                        raise ValueError("Tekrar süreleri geçersiz.")
-                    if None in satir or not math.isclose(ortalama,sum(sureler)/tekrar_sayisi):
-                        raise ValueError("CSV alanları veya ortalama süre geçersiz.")
-                    if (not math.isclose(karmasiklik,teorik_deger(ad,dugum_sayisi,kenar_sayisi))
-                            or not math.isclose(oran,ortalama/karmasiklik)):
-                        raise ValueError("Teorik değer veya süre oranı geçersiz.")
-                    satir_verisi=[ad,cizge_turu,dugum_sayisi,kenar_sayisi,baslangic]+sureler
-                    satir_verisi+=[ortalama,karmasiklik,oran,basarili]+["PASSED"]*tekrar_sayisi
-                    ayrintilar.append(satir_verisi)
                 sonuclar[anahtar]=(kenar_sayisi,ortalama,karmasiklik,oran)
             except (TypeError,ValueError) as hata:
-                if ayrintili:
-                    raise ValueError(f"CSV satırı {satir_no} geçersiz. {hata}") from hata
                 print(f"Geçersiz sonuç | Satır {satir_no} | {ad} | {cizge_turu} | V={satir['dugum_sayisi']} | {hata}")
-    if ayrintili:
-        beklenen=set()
-        for tur,(_,_,boyutlar,sinir) in cizge_turleri.items():
-            for v in boyutlar:
-                for ad in algoritmalar:
-                    if ad!="Bellman-Ford" or v<=sinir:
-                        beklenen.add((tur,ad,v))
-        if sonuclar.keys()!=beklenen:
-            raise ValueError("CSV, deney planındaki tüm ölçümleri içermiyor.")
-        return sonuclar,ayrintilar
     return sonuclar
 
-def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,gomulu=False):
+def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
     tur_adi,yogunluk,dugum_sayilari,bellman_siniri=cizge_turleri[cizge_turu]
-    #tk içine yerleşecek şekil için ayrı pyplot penceresi açma
-    if gomulu:
-        figur=Figure(figsize=(10.5,4.5),facecolor="white")
-        eksen=figur.subplots()
-    else:
+    if pencere:
         import matplotlib.pyplot as plt
         figur,eksen=plt.subplots(figsize=(10.5,5.6),facecolor="white")
+    else:
+        #terminalden png kaydederken pencere oluşturma
+        figur=Figure(figsize=(10.5,5.6),facecolor="white")
+        eksen=figur.subplots()
     tum_sureler=[]
     etiketler=[]
     for ad,(etiket,karmasiklik,renk,isaret) in algoritmalar.items():
@@ -124,7 +92,7 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,gomulu=False):
     eksen.set_xlabel("düğüm sayısı(V)")
     eksen.set_facecolor("white")
     eksen.set_xticks(dugum_sayilari)
-    sag_sinir=dugum_sayilari[-1]*(1.45 if gomulu else 1.32)
+    sag_sinir=dugum_sayilari[-1]*1.32
     eksen.set_xlim(0,sag_sinir)
     eksen.tick_params(axis="x",labelsize=9)
     eksen.margins(y=0.12)
@@ -163,11 +131,23 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,gomulu=False):
     figur.text(0.5,0.028,"V: Düğüm sayısı    E: Kenar sayısı    Her ölçüm 7 tekrarın ortalamasıdır.\n"
                "zaman düz bir çemberdir",ha="center",fontsize=9)
     figur.subplots_adjust(left=0.10,right=0.965,bottom=0.19,top=0.84)
-    if not gomulu:
-        if dosya_adi is None:
-            dosya_adi=f"{cizge_turu}.png"
-        figur.savefig(dosya_adi,dpi=300)
+    if dosya_adi is None:
+        dosya_adi=f"{cizge_turu}.png"
+    figur.savefig(dosya_adi,dpi=300)
     return figur
+
+def turkce_sayi(deger,basamak=3):
+    yazi=f"{deger:,.{basamak}f}".translate(str.maketrans(",.",".,"))
+    if "," in yazi:
+        yazi=yazi.rstrip("0").rstrip(",")
+    return yazi
+
+def bilimsel_oran(deger):
+    if deger==0:
+        return "0"
+    katsayi,us=f"{deger:.5e}".split("e")
+    ust_yazi=str(int(us)).translate(str.maketrans("-0123456789","⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+    return f"{turkce_sayi(float(katsayi),5)} × 10{ust_yazi}"
 
 def tabloyu_yaz(sonuclar):
     baslik=f"{'Algoritma':<15} {'Çizge':<6} {'Düğüm':>5} {'Kenar':>7} {'Ort. (s)':>11} {'Teorik T':>11} {'Süre / T (s)':>12}"

@@ -29,19 +29,20 @@ def cizgeyi_dogrula(cizge,dugum_sayisi,kenar_sayisi):
     if bulunan_kenar!=kenar_sayisi:
         raise ValueError(f"kenar sayısı {kenar_sayisi}, bulunan {bulunan_kenar}.")
 
-def algoritmayi_olc(ad,algoritma,cizge,baslangic,beklenen,cizge_bilgisi,bildir=None):
+def algoritmayi_olc(algoritma,cizge,baslangic,beklenen):
     sureler=[]
     durumlar=[]
     basarili=0
     for tekrar in range(1,tekrar_sayisi+1):
-        #sadece algoritmanın çalışma süresini ölç
+        ayrinti=""
+        #karşılaştırma ve yazdırma ölçümün dışında
         basla=time.perf_counter()
         try:
             bulunan=algoritma(cizge,baslangic)
         except Exception as hata:
             sure=time.perf_counter()-basla
             durum="ERROR"
-            ayrinti=f"algoritma hatası ({type(hata).__name__}) {hata}"
+            ayrinti=str(hata)
         else:
             sure=time.perf_counter()-basla
             if bulunan==beklenen:
@@ -49,13 +50,11 @@ def algoritmayi_olc(ad,algoritma,cizge,baslangic,beklenen,cizge_bilgisi,bildir=N
                 durum="PASSED"
             else:
                 durum="FAILED"
-            ayrinti=f"{sure:.6f} sn"
         sureler.append(sure)
         durumlar.append(durum)
-        if bildir is None:
-            print(f"{ad} | {cizge_bilgisi} | Tekrar {tekrar}/{tekrar_sayisi} | {durum} | {ayrinti}",flush=True)
-        else:
-            bildir("olcum",{"ad":ad,"cizge":cizge_bilgisi,"tekrar":tekrar,"durum":durum,"ayrinti":ayrinti})
+        print(f"{tekrar}. tekrar: {sure*1000:.3f} ms {durum}",flush=True)
+        if ayrinti:
+            print(ayrinti,flush=True)
     return sureler,basarili,durumlar
 
 def csv_yaz(sonuclar,dosya_adi="sonuclar.csv"):
@@ -69,7 +68,7 @@ def csv_yaz(sonuclar,dosya_adi="sonuclar.csv"):
         basliklar.append(f"durum_{tekrar}")
 
     dosya_yolu=Path(dosya_adi)
-    #cvs ye doğruladıktan sınra gönderelim
+    #csvyi doğruladıktan sonra hedefe taşı
     with TemporaryDirectory(dir=dosya_yolu.parent) as gecici_klasor:
         gecici_yol=Path(gecici_klasor)/dosya_yolu.name
         with open(gecici_yol,"w",newline="",encoding="utf-8") as dosya:
@@ -79,7 +78,7 @@ def csv_yaz(sonuclar,dosya_adi="sonuclar.csv"):
         with open(gecici_yol,newline="",encoding="utf-8") as dosya:
             okuyucu=csv.reader(dosya)
             if next(okuyucu,None)!=basliklar:
-                raise ValueError("abugik gubidik bir hata var")
+                raise ValueError("csv başlığı geçersiz")
             deneyler=set()
             for satir in okuyucu:
                 deney=tuple(satir[:3])
@@ -90,19 +89,6 @@ def csv_yaz(sonuclar,dosya_adi="sonuclar.csv"):
                 raise ValueError("satır sayısı farklı")
         gecici_yol.replace(dosya_yolu)
 
-def turkce_sayi(deger,basamak=3):
-    yazi=f"{deger:,.{basamak}f}".translate(str.maketrans(",.",".,"))
-    if "," in yazi:
-        yazi=yazi.rstrip("0").rstrip(",")
-    return yazi
-
-def bilimsel_oran(deger):
-    if deger==0:
-        return "0"
-    katsayi,us=f"{deger:.5e}".split("e")
-    ust_yazi=str(int(us)).translate(str.maketrans("-0123456789","⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-    return f"{turkce_sayi(float(katsayi),5)} × 10{ust_yazi}"
-
 def teorik_deger(ad,dugum_sayisi,kenar_sayisi):
     if ad=="Dizi Dijkstra":
         return dugum_sayisi**2
@@ -110,116 +96,98 @@ def teorik_deger(ad,dugum_sayisi,kenar_sayisi):
         return (dugum_sayisi+kenar_sayisi)*math.log2(dugum_sayisi)
     return dugum_sayisi*kenar_sayisi
 
-def toplam_olcum_sayisi():
-    toplam=0
-    for _,dugum_sayilari,bellman_siniri in cizge_turleri:
-        for dugum_sayisi in dugum_sayilari:
-            toplam+=(3 if dugum_sayisi<=bellman_siniri else 2)*tekrar_sayisi
-    return toplam
+def ciktilari_kaydet(sonuclar,dosya_adi):
+    from grafikler import grafik_ciz,sonuclari_oku
 
-def ozeti_hesapla(sonuclar,gecen_sure=None,csv_durumu=""):
+    csv_yolu=Path(dosya_adi)
+    hedefler=[csv_yolu.parent/"seyrek.png",csv_yolu.parent/"yogun.png",csv_yolu]
+    for hedef in hedefler:
+        if hedef.is_dir():
+            raise IsADirectoryError(f"çıktı yolu bir klasör: {hedef}")
+    #iki grafik de tamamlanana kadar önceki csvyi koru
+    with TemporaryDirectory(dir=csv_yolu.parent) as klasor:
+        gecici=Path(klasor)
+        csv_yaz(sonuclar,gecici/csv_yolu.name)
+        grafik_verisi=sonuclari_oku(gecici/csv_yolu.name)
+        if len(grafik_verisi)!=len(sonuclar):
+            raise ValueError("grafik için geçerli deneyler eksik")
+        for tur in ("seyrek","yogun"):
+            figur=grafik_ciz(grafik_verisi,tur,gecici/f"{tur}.png",pencere=False)
+            figur.clear()
+        for hedef in hedefler:
+            (gecici/hedef.name).replace(hedef)
+
+def ozeti_hesapla(sonuclar):
     durumlar={"PASSED":0,"FAILED":0,"ERROR":0}
-    sureler={"Dizi Dijkstra":0,"Yigin Dijkstra":0,"Bellman-Ford":0}
+    toplam_sure=0
     tekrar_sonu=5+tekrar_sayisi
     for satir in sonuclar:
-        sureler[satir[0]]+=sum(sure for sure in satir[5:tekrar_sonu] if sure is not None)
+        for sure in satir[5:tekrar_sonu]:
+            toplam_sure+=sure
         for durum in satir[tekrar_sonu+4:]:
             durumlar[durum]+=1
-    return {"deney":len(sonuclar),"toplam":sum(durumlar.values()),"tekrar":tekrar_sayisi,
-            "durumlar":durumlar,"sureler":sureler,"gecen_sure":gecen_sure,"csv":csv_durumu}
+    return durumlar,toplam_sure
 
-def benchmark_ozeti(ozet):
-    durumlar=ozet["durumlar"]
-    sureler=ozet["sureler"]
-    oran=100*durumlar["PASSED"]/ozet["toplam"] if ozet["toplam"] else 0
-    gecen_sure="CSV’de kayıtlı değil"
-    if ozet["gecen_sure"] is not None:
-        gecen_sure=f"{turkce_sayi(ozet['gecen_sure'])} sn"
-    return (
-        f"Toplam deney: {ozet['deney']}    Toplam çalıştırma: {ozet['toplam']}    Tekrar sayısı: {ozet['tekrar']}\n"
-        f"Başarılı: {durumlar['PASSED']}    Başarısız: {durumlar['FAILED']}    "
-        f"Çalışma hatası: {durumlar['ERROR']}    Başarı oranı: %{turkce_sayi(oran,2)}\n"
-        f"Dizi Dijkstra süresi: {turkce_sayi(sureler['Dizi Dijkstra'])} sn    "
-        f"Yığın Dijkstra süresi: {turkce_sayi(sureler['Yigin Dijkstra'])} sn    "
-        f"Bellman-Ford süresi: {turkce_sayi(sureler['Bellman-Ford'])} sn\n"
-        f"Toplam algoritma süresi: {turkce_sayi(sum(sureler.values()))} sn    "
-        f"Toplam geçen süre: {gecen_sure}\n{ozet['csv']}"
-    )
-
-def benchmark_cikis_kodu(ozet):
-    if ozet["durumlar"]["ERROR"] or ozet.get("csv_hatasi"):
-        return 2
-    return int(ozet["durumlar"]["FAILED"]>0)
-
-def performansi_olc(dosya_adi="sonuclar.csv",bildir=None):
-    #çizge üretimi ve doğrulanmış CSV kaydı dahil toplam süreyi ölç
-    basla=time.perf_counter()
+def performansi_olc(dosya_adi="sonuclar.csv"):
     random.seed(2026)
     sonuclar=[]
-
-    for cizge_turu,dugum_sayilari,bellman_siniri in cizge_turleri:
-        for dugum_sayisi in dugum_sayilari:
-            if cizge_turu=="seyrek":
-                kenar_sayisi=4*dugum_sayisi
-            else:
-                kenar_sayisi=(dugum_sayisi*dugum_sayisi)//4
-            cizge=cizge_uret(dugum_sayisi,kenar_sayisi)
-            cizgeyi_dogrula(cizge,dugum_sayisi,kenar_sayisi)
-            baslangic=random.randrange(dugum_sayisi)
+    grup=0
+    for tur,boyutlar,bellman_siniri in cizge_turleri:
+        for v in boyutlar:
+            grup+=1
+            e=4*v if tur=="seyrek" else v*v//4
+            tur_adi="seyrek" if tur=="seyrek" else "yoğun"
+            if grup>1:
+                print()
+            print(f"{grup} {tur_adi} graph\nV={v} E={e}",flush=True)
+            cizge=cizge_uret(v,e)
+            cizgeyi_dogrula(cizge,v,e)
+            baslangic=random.randrange(v)
             beklenen=Kontrol_Dijkstra(cizge,baslangic)
-            if (not isinstance(beklenen,list) or len(beklenen)!=dugum_sayisi or beklenen[baslangic]!=0
+            if (not isinstance(beklenen,list) or len(beklenen)!=v or beklenen[baslangic]!=0
                     or any(type(mesafe) not in (int,float) or not mesafe>=0 for mesafe in beklenen)):
-                raise ValueError("referans mesafe listesi geçersiz")
-            tur_adi="Seyrek" if cizge_turu=="seyrek" else "Yoğun"
-            cizge_bilgisi=f"{tur_adi} | V={dugum_sayisi} E={kenar_sayisi} | Başlangıç {baslangic}"
+                raise ValueError("networkx referans mesafe listesi geçersiz")
 
-            algoritmalar=[
-                ("Dizi Dijkstra",Dizi_Dijkstra),
-                ("Yigin Dijkstra",Dijkstra_yigin)
-            ]
-            if dugum_sayisi<=bellman_siniri:
-                algoritmalar.append(("Bellman-Ford",Bellman_Ford))
-            elif bildir is None:
-                print(f"Bellman-Ford | {cizge_bilgisi} | SKIPPED | Düğüm sınırı {bellman_siniri}",flush=True)
-
-            for ad,algoritma in algoritmalar:
-                sureler,basarili,durumlar=algoritmayi_olc(ad,algoritma,cizge,baslangic,beklenen,cizge_bilgisi,bildir)
-                karmasiklik=teorik_deger(ad,dugum_sayisi,kenar_sayisi)
+            algoritmalar=[("Dizi Dijkstra","dizi dijkstra",Dizi_Dijkstra),
+                          ("Yigin Dijkstra","yığın dijkstra",Dijkstra_yigin)]
+            if v<=bellman_siniri:
+                algoritmalar.append(("Bellman-Ford","bellman-ford",Bellman_Ford))
+            for ad,etiket,algoritma in algoritmalar:
+                print(f"\n{etiket}",flush=True)
+                sureler,basarili,durumlar=algoritmayi_olc(algoritma,cizge,baslangic,beklenen)
+                karmasiklik=teorik_deger(ad,v,e)
                 ortalama=None
                 oran=None
                 if basarili==tekrar_sayisi:
-                    ortalama=sum(sureler)/len(sureler)
+                    ortalama=sum(sureler)/tekrar_sayisi
                     oran=ortalama/karmasiklik
-                    if bildir is None:
-                        print(f"{ad} | Ortalama {turkce_sayi(ortalama,8)} sn | "
-                              f"T={turkce_sayi(karmasiklik)} | Süre/T {bilimsel_oran(oran)} sn",flush=True)
-                satir=[ad,cizge_turu,dugum_sayisi,kenar_sayisi,baslangic]+sureler
+                    print(f"ortalama: {ortalama*1000:.3f} ms",flush=True)
+                else:
+                    print("ortalama: hesaplanmadı",flush=True)
+                satir=[ad,tur,v,e,baslangic]+sureler
                 satir+=[ortalama,karmasiklik,oran,basarili]+durumlar
                 sonuclar.append(satir)
-    ozet=ozeti_hesapla(sonuclar)
-    ozet["csv"]="Ölçümler tamamlanamadı. Önceki CSV korundu."
-    if ozet["durumlar"]["PASSED"]==toplam_olcum_sayisi():
-        try:
-            csv_yaz(sonuclar,dosya_adi)
-        except (OSError,ValueError,csv.Error) as hata:
-            ozet["csv_hatasi"]=str(hata)
-            ozet["csv"]=f"CSV kaydedilemedi. {hata}"
-            if bildir is None:
-                raise
-        else:
-            ozet["csv"]=f"Sonuçlar {Path(dosya_adi).name} dosyasına kaydedildi."
-    ozet["gecen_sure"]=time.perf_counter()-basla
-    if bildir is not None:
-        ozet["basla"]=basla
-        bildir("ozet",ozet)
-    else:
-        print(f"\nBENCHMARK SONUÇLARI\n{benchmark_ozeti(ozet)}")
+            if v>bellman_siniri:
+                print("\nbellman-ford: atlandı",flush=True)
+
+    durumlar,_=ozeti_hesapla(sonuclar)
+    if durumlar["PASSED"]==len(sonuclar)*tekrar_sayisi:
+        ciktilari_kaydet(sonuclar,dosya_adi)
     return sonuclar
 
 if __name__=="__main__":
     try:
         sonuclar=performansi_olc()
+    except KeyboardInterrupt:
+        print("\nbenchmark kesildi")
+        raise SystemExit(130)
     except Exception as hata:
-        print(f"Çalışma hatası. Deney tamamlanamadı. {hata}")
+        print(f"ERROR: {hata}")
         raise SystemExit(2)
-    raise SystemExit(benchmark_cikis_kodu(ozeti_hesapla(sonuclar)))
+    durumlar,toplam_sure=ozeti_hesapla(sonuclar)
+    print("\nbenchmark tamamlandı\n")
+    print(f"deney sayısı: {len(sonuclar)}\ntekrar sayısı: {tekrar_sayisi}\n"
+          f"toplam ölçüm: {sum(durumlar.values())}\n")
+    print(f"başarılı: {durumlar['PASSED']}   başarısız: {durumlar['FAILED']}   hata: {durumlar['ERROR']}")
+    print(f"toplam algoritma süresi: {toplam_sure:.3f} saniye")
+    raise SystemExit(2 if durumlar["ERROR"] else int(durumlar["FAILED"]>0))

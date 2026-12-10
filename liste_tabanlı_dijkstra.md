@@ -6,12 +6,9 @@ Dijkstra(cizge,baslangic):
     düğüm sayısı kadar tekrarla:
         //en yakın ziyaret edilmemiş düğümü bul
         secilen=en_yakin_dugum(mesafe,ziyaret)
-
         eğer secilen yoksa:
             döngüyü bitir
-
         ziyaret[secilen]=True
-
         //seçilen düğümün komşularını gez
         her komsu ve agirlik için:
 
@@ -24,7 +21,6 @@ Dijkstra(cizge,baslangic):
 en_yakin_dugum(mesafe,ziyaret):
     minimum=sonsuz
     secilen=-1
-
     bütün düğümleri sırayla gez:
 
         //ziyaret edilmemiş ve daha yakın bir düğüm varsa

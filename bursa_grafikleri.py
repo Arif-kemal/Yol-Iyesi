@@ -1,7 +1,6 @@
 import math
 from pathlib import Path
 
-
 def yol_agini_hazirla(cizge,konumlar):
     noktalar=[(boylam,enlem) for enlem,boylam in konumlar]
     yollar=[]
@@ -13,7 +12,6 @@ def yol_agini_hazirla(cizge,konumlar):
             if kenar not in gorulen:
                 gorulen.add(kenar)
                 yollar.append((noktalar[dugum],noktalar[komsu]))
-
     return noktalar,yollar
 
 def yol_agini_ciz(eksen,yollar,enlem):
@@ -26,9 +24,7 @@ def yol_agini_ciz(eksen,yollar,enlem):
 def rotalari_ciz(cizge,konumlar,deneyler):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MaxNLocator
-
     noktalar,yollar=yol_agini_hazirla(cizge,konumlar)
-
     n=len(deneyler)
     yukseklik=5.2
     if n==1:
@@ -64,7 +60,6 @@ def rotalari_ciz(cizge,konumlar,deneyler):
                 enlemler.append(enlem_nokta)
             eksen.plot(boylamlar,enlemler,color=renk,linestyle=cizgi,linewidth=kalinlik,
                        label=f"{etiket} ({mesafe} m)",zorder=4-sira)
-
         baslangic,hedef=deney["baslangic"],deney["hedef"]
         isaretler=[(baslangic,"#1766bf","o","Başlangıç"),(hedef,"#c8393c","X","Hedef")]
         for dugum,renk,isaret,etiket in isaretler:
@@ -78,7 +73,6 @@ def rotalari_ciz(cizge,konumlar,deneyler):
 
 def performansi_ciz(deneyler):
     import matplotlib.pyplot as plt
-
     grafik,eksen=plt.subplots(figsize=(9,5))
     algoritmalar=[("Dizi Dijkstra","#0072b2"),("Yığın Dijkstra","#d55e00"),("Bellman-Ford","#009e73")]
     genislik=0.24
@@ -95,7 +89,6 @@ def performansi_ciz(deneyler):
         eksen.bar_label(cubuklar,fmt="%.2f",padding=3,fontsize=9)
         if sureler:
             gecerli_olcum=True
-
     rota_konumlari=list(range(len(deneyler)))
     eksen.set_title("Rotalara Göre Algoritma Performansı",fontweight="bold",pad=12)
     eksen.set_xticks(rota_konumlari,[f"Rota {i+1}" for i in rota_konumlari])
@@ -111,7 +104,6 @@ def performansi_ciz(deneyler):
 
 def grafikleri_ciz(cizge,konumlar,deneyler,klasor="Bursa",goster=True):
     import matplotlib.pyplot as plt
-
     klasor=Path(klasor)
     harita=rotalari_ciz(cizge,konumlar,deneyler)
     performans=performansi_ciz(deneyler)

@@ -1,12 +1,10 @@
 import csv
 import json
 import math
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from bursa_grafikleri import grafikleri_ciz
-#Rota işlevleri harita modülünden de erişilebilir.
-from rota import (algoritmayi_olc,alternatifleri_bul,gelen_kenarlari_bul,
-                  rota_hesapla,rota_mesafesi,rotayi_bul)
+from rota import rota_hesapla
 bursa_tekrar_sayisi=7
 ornek_ciftler=((2035,1420),(1993,2338),(254,2395))
 #burdaki kodların çoğunluğu önceki kodlar+githubdaki movit yada opensreetmapdeki örenkleri AI ile bize uygun hale getirerek kodladım
@@ -149,7 +147,6 @@ def csv_yaz(deneyler,konumlar,dosya_adi="Bursa/rota_sonuclari.csv"):
                                  hedef_enlem,hedef_boylam,ad,tekrar,sure,durum,mesafe,
                                  deney["referans_m"],sonuc["durum"],sonuc["ortalama_ms"],
                                  alternatifler[0],alternatifler[1],ayrinti])
-
     hedef_dosya=Path(dosya_adi)
     #geçici csvyi önce doğrulup daha sonra asıl csvnin üzerine yazıyoruz
     with TemporaryDirectory(dir=hedef_dosya.parent) as klasor:
@@ -168,8 +165,23 @@ def csv_yaz(deneyler,konumlar,dosya_adi="Bursa/rota_sonuclari.csv"):
         gecici_dosya.replace(hedef_dosya)
     return True
 if __name__=="__main__":
-    cizge,konumlar=harita_yukle()
-    deneyler=deneyleri_yap(cizge,konumlar)
-    if not csv_yaz(deneyler,konumlar):
-        print("Rota deneyleri başarısız. Önceki CSV korundu.")
-    grafikleri_ciz(cizge,konumlar,deneyler)
+    argumanlar=sys.argv[1:]
+    if argumanlar and argumanlar!=["--rapor"]:
+        raise SystemExit("kullanım: python3 harita.py [--rapor]")
+    klasor=Path(__file__).resolve().parent/"Bursa"
+    try:
+        cizge,konumlar=harita_yukle(klasor/"bursa.json")
+        if argumanlar:
+            import matplotlib
+            from bursa_grafikleri import grafikleri_ciz
+
+            matplotlib.use("Agg")
+            deneyler=deneyleri_yap(cizge,konumlar)
+            if not csv_yaz(deneyler,konumlar,klasor/"rota_sonuclari.csv"):
+                raise SystemExit("rota deneyleri başarısız, önceki csv korundu")
+            grafikleri_ciz(cizge,konumlar,deneyler,klasor,goster=False)
+        else:
+            from arayuz.bursa_ekrani import uygulamayi_baslat
+            uygulamayi_baslat(cizge,konumlar,ornek_ciftler,mesafe_hesapla)
+    except (OSError,ValueError,KeyError,TypeError) as hata:
+        raise SystemExit(f"ERROR: {hata}") from hata
