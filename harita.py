@@ -8,6 +8,7 @@ from bursa_grafikleri import grafikleri_ciz
 from rota import (algoritmayi_olc,alternatifleri_bul,gelen_kenarlari_bul,
                   rota_hesapla,rota_mesafesi,rotayi_bul)
 bursa_tekrar_sayisi=7
+ornek_ciftler=((2035,1420),(1993,2338),(254,2395))
 #burdaki kodların çoğunluğu önceki kodlar+githubdaki movit yada opensreetmapdeki örenkleri AI ile bize uygun hale getirerek kodladım
 def mesafe_hesapla(konum1,konum2):#burdaki hesaplamalar mesela direkt repodaki işlemleri çektim
     enlem1,boylam1=konum1
@@ -22,7 +23,7 @@ def mesafe_hesapla(konum1,konum2):#burdaki hesaplamalar mesela direkt repodaki i
     a=math.sin(enlem_farki/2)**2
     a+=math.cos(enlem1)*math.cos(enlem2)*math.sin(boylam_farki/2)**2
     merkez_acisi=2*math.asin(math.sqrt(min(1,a)))
-    #Yarıçap metre olduğu için yay uzunluğu da metredir
+    #yarıçap metre olduğu için yay uzunluğu da metredir
     dunya_yaricapi=6371000#yaklaşık hesaplama bile yapmışlar garip insanlar
     mesafe=dunya_yaricapi*merkez_acisi
     return max(1,round(mesafe))
@@ -81,7 +82,6 @@ def deneyleri_yazdir(cizge,konumlar,deneyler):
         print(f"Başlangıç {konumlar[baslangic]} | Hedef {konumlar[hedef]}")
         if deney["referans_hatasi"]:
             print(f"NetworkX | ERROR | {deney['referans_hatasi']}")
-
         for ad,sonuc in deney["sonuclar"].items():
             mesafe=sonuc["mesafe"]
             if mesafe==math.inf:
@@ -103,7 +103,6 @@ def deneyleri_yazdir(cizge,konumlar,deneyler):
                     ayrinti=aciklama
             if ayrinti:
                 print(ayrinti)
-
         for sira,(_,uzunluk) in enumerate(deney["alternatifler"],1):
             print(f"Alternatif {sira} | {uzunluk} m")
         if not deney["alternatifler"]:
@@ -113,7 +112,7 @@ def deneyleri_yazdir(cizge,konumlar,deneyler):
           f"FAILED {durum_sayilari['FAILED']} | ERROR {durum_sayilari['ERROR']}")
 def deneyleri_yap(cizge,konumlar,ciftler=None,yazdir=True):
     if ciftler is None:
-        ciftler=[(2035,1420),(1993,2338),(254,2395)]
+        ciftler=ornek_ciftler
     deneyler=[]
     for baslangic,hedef in ciftler:
         deney=rota_hesapla(cizge,baslangic,hedef,bursa_tekrar_sayisi)

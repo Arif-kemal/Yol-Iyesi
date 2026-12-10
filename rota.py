@@ -125,7 +125,7 @@ def algoritmayi_olc(algoritma,cizge,gelen_kenarlar,baslangic,hedef,referans,tekr
     return {"durum":genel_durum,"ortalama_ms":ortalama,"rota":rota,
             "mesafe":mesafe,"olcumler":olcumler}
 
-def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1):
+def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1,alternatif_ara=True):
     n=len(cizge)
     if type(baslangic)!=int or not 0<=baslangic<n:
         raise ValueError("Başlangıç düğümü geçersiz.")
@@ -145,7 +145,8 @@ def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1):
     referans_hatasi=""
     try:
         liste=Kontrol_Dijkstra(cizge,baslangic)
-        if not isinstance(liste,list) or len(liste)!=n or liste[baslangic]!=0:
+        if (not isinstance(liste,list) or len(liste)!=n or liste[baslangic]!=0
+                or any(type(deger) not in (int,float) or not deger>-math.inf for deger in liste)):
             raise ValueError("Referans mesafe listesi geçersiz.")
         referans=liste
         referans_m=liste[hedef]
@@ -163,7 +164,7 @@ def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1):
             rota=sonuc["rota"]
             mesafe=sonuc["mesafe"]
     alternatifler=[]
-    if len(rota)>1 and sonuclar["Yığın Dijkstra"]["durum"]=="PASSED":
+    if alternatif_ara and len(rota)>1 and sonuclar["Yığın Dijkstra"]["durum"]=="PASSED":
         alternatifler=alternatifleri_bul(cizge,rota,baslangic,hedef)
     return {"baslangic":baslangic,"hedef":hedef,"rota":rota,"mesafe":mesafe,
             "referans_m":referans_m,"referans_hatasi":referans_hatasi,

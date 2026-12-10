@@ -2,11 +2,7 @@ import math
 from pathlib import Path
 
 
-def rotalari_ciz(cizge,konumlar,deneyler):
-    import matplotlib.pyplot as plt
-    from matplotlib.collections import LineCollection
-    from matplotlib.ticker import MaxNLocator
-
+def yol_agini_hazirla(cizge,konumlar):
     noktalar=[(boylam,enlem) for enlem,boylam in konumlar]
     yollar=[]
     gorulen=set()
@@ -17,6 +13,21 @@ def rotalari_ciz(cizge,konumlar,deneyler):
             if kenar not in gorulen:
                 gorulen.add(kenar)
                 yollar.append((noktalar[dugum],noktalar[komsu]))
+
+    return noktalar,yollar
+
+def yol_agini_ciz(eksen,yollar,enlem):
+    from matplotlib.collections import LineCollection
+
+    eksen.add_collection(LineCollection(yollar,colors="#cbd0d5",linewidths=0.55))
+    eksen.autoscale_view()
+    eksen.set_aspect(1/math.cos(math.radians(enlem)),anchor="N")
+
+def rotalari_ciz(cizge,konumlar,deneyler):
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
+
+    noktalar,yollar=yol_agini_hazirla(cizge,konumlar)
 
     n=len(deneyler)
     yukseklik=5.2
@@ -30,9 +41,7 @@ def rotalari_ciz(cizge,konumlar,deneyler):
               ("Alternatif 2","#7748bd","-",4.8)]
     for i,deney in enumerate(deneyler):
         eksen=eksenler[0][i]
-        eksen.add_collection(LineCollection(yollar,colors="#cbd0d5",linewidths=0.55))
-        eksen.autoscale_view()
-        eksen.set_aspect(1/math.cos(math.radians(enlem)),anchor="N")
+        yol_agini_ciz(eksen,yollar,enlem)
         eksen.set_title(f"Rota {i+1}",fontweight="bold")
         eksen.set_xlabel("Boylam (°)")
         if i==0:
