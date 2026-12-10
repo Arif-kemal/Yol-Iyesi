@@ -1,11 +1,9 @@
 import math
 import time
-
 from Liste_Dijkstra import Dizi_Dijkstra
 from bellman_ford import Bellman_Ford
 from kontrol_algoritmasi import Kontrol_Dijkstra
 from yigin_dijkstra import Dijkstra_yigin
-
 
 def gelen_kenarlari_bul(cizge):
     gelen_kenarlar=[[] for _ in cizge]
@@ -17,9 +15,8 @@ def gelen_kenarlari_bul(cizge):
 def rotayi_bul(gelen_kenarlar,mesafeler,baslangic,hedef):
     if mesafeler[hedef]==math.inf:
         return []
-
-    #Mesafe eşitliğini sağlayan kenarları geriye doğru izle.
-    #Sonraki dizisi, hedefe doğru seçilen komşuyu tutar.
+    #mesafe geriye doğru kontrol ederiz
+    #sonreki rotada doğru olanı tutar
     sonraki=[-1]*len(mesafeler)
     sonraki[hedef]=hedef
     bekleyen=[hedef]
@@ -47,12 +44,11 @@ def rota_mesafesi(cizge,rota,baslangic,hedef):
     toplam=0
     for i in range(len(rota)-1):
         dugum,sonraki=rota[i],rota[i+1]
-        for komsu,agirlik in cizge[dugum]:
-            if komsu==sonraki:
-                toplam+=agirlik
-                break
-        else:
+        #düğümler arasında en hafif olanı kullanıyoruz
+        agirlik=min((agirlik for komsu,agirlik in cizge[dugum] if komsu==sonraki),default=None)
+        if agirlik is None:
             return None
+        toplam+=agirlik
     return toplam
 
 def alternatifleri_bul(cizge,rota,baslangic,hedef):
@@ -63,13 +59,11 @@ def alternatifleri_bul(cizge,rota,baslangic,hedef):
     for i in range(1,deneme_sayisi+1):
         sira=i*kenar_sayisi//(deneme_sayisi+1)
         dugum,sonraki=rota[sira],rota[sira+1]
-        #Kopyada sadece çıkarılan kenarın komşuluk listesi değişir.
         gecici_cizge=cizge.copy()
         gecici_cizge[dugum]=[(komsu,agirlik) for komsu,agirlik in cizge[dugum] if komsu!=sonraki]
         mesafeler=Dijkstra_yigin(gecici_cizge,baslangic)
         if mesafeler[hedef]==math.inf:
             continue
-
         gelen_kenarlar=gelen_kenarlari_bul(gecici_cizge)
         yeni_rota=rotayi_bul(gelen_kenarlar,mesafeler,baslangic,hedef)
         uzunluk=rota_mesafesi(gecici_cizge,yeni_rota,baslangic,hedef)
@@ -93,7 +87,7 @@ def algoritmayi_olc(algoritma,cizge,gelen_kenarlar,baslangic,hedef,referans,tekr
         rota=[]
         mesafe=None
         ayrinti=""
-        #Sadece algoritma çağrısını ölç.
+        #sdece algoritma çağrısını ölçüyoruz
         basla=time.perf_counter()
         try:
             mesafeler=algoritma(cizge,baslangic)
@@ -109,7 +103,6 @@ def algoritmayi_olc(algoritma,cizge,gelen_kenarlar,baslangic,hedef,referans,tekr
                     rota=rotayi_bul(gelen_kenarlar,mesafeler,baslangic,hedef)
                     if rota_mesafesi(cizge,rota,baslangic,hedef)!=mesafe:
                         rota=[]
-
             if referans is None:
                 durum="ERROR"
                 ayrinti="NetworkX referansı alınamadı."
@@ -121,13 +114,11 @@ def algoritmayi_olc(algoritma,cizge,gelen_kenarlar,baslangic,hedef,referans,tekr
                 ayrinti="Rota doğrulanamadı."
             else:
                 durum="PASSED"
-
         olcumler.append((sure,durum,mesafe,ayrinti))
         if durum=="PASSED":
             basarili_sureler.append(sure)
         elif durum=="ERROR" or genel_durum=="PASSED":
             genel_durum=durum
-
     ortalama=None
     if genel_durum=="PASSED":
         ortalama=sum(basarili_sureler)/tekrar_sayisi
@@ -143,6 +134,11 @@ def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1):
     if type(tekrar_sayisi)!=int or tekrar_sayisi<1:
         raise ValueError("Tekrar sayısı en az 1 olmalı.")
 
+    #negatif çevrimi Dijkstradan önce kontorl ediypruz ki bellman gibi değil onlar loopda hata verirler ya da yanlış hesaplarlar
+    negatif_kenar_var=any(agirlik<0 for komsular in cizge for _,agirlik in komsular)
+    if negatif_kenar_var and Bellman_Ford(cizge,baslangic) is None:
+        raise ValueError("Başlangıçtan ulaşılabilen negatif çevrim var.")
+
     gelen_kenarlar=gelen_kenarlari_bul(cizge)
     referans=None
     referans_m=None
@@ -155,7 +151,6 @@ def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1):
         referans_m=liste[hedef]
     except Exception as hata:
         referans_hatasi=str(hata)
-
     algoritmalar=[("Dizi Dijkstra",Dizi_Dijkstra),("Yığın Dijkstra",Dijkstra_yigin),
                   ("Bellman-Ford",Bellman_Ford)]
     sonuclar={}
@@ -164,11 +159,9 @@ def rota_hesapla(cizge,baslangic,hedef,tekrar_sayisi=1):
     for ad,algoritma in algoritmalar:
         sonuc=algoritmayi_olc(algoritma,cizge,gelen_kenarlar,baslangic,hedef,referans,tekrar_sayisi)
         sonuclar[ad]=sonuc
-        #Grafik için doğrulanmış ilk sonucu kullan.
         if mesafe is None and sonuc["durum"]=="PASSED":
             rota=sonuc["rota"]
             mesafe=sonuc["mesafe"]
-
     alternatifler=[]
     if len(rota)>1 and sonuclar["Yığın Dijkstra"]["durum"]=="PASSED":
         alternatifler=alternatifleri_bul(cizge,rota,baslangic,hedef)

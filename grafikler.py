@@ -23,8 +23,7 @@ def sonuclari_oku(dosya_adi="sonuclar.csv"):
         if eksik_alanlar:
             raise ValueError(f"Eksik sütunlar | {', '.join(eksik_alanlar)}")
         durum_var=any(alan in alanlar for alan in durum_alanlari)
-
-        #Yalnızca yedi kontrolü geçen ölçümleri al.
+        #yalnızca yedi ölçümdede doğru olnalrı alıyoruz zaten diğer türlü hatalı sonuç çıkarttığı için belirtmeye bile gerek yok
         for satir_no,satir in enumerate(okuyucu,2):
             ad=satir["algoritma"]
             cizge_turu=satir["cizge_turu"]

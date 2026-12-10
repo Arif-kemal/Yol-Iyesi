@@ -6,20 +6,15 @@ Bellman_Ford(cizge,baslangic):
     düğüm sayısının bir eksiği kadar tekrarla:
         //bütün düğümleri gez
         her dugum için:
-
             //düğümün bütün komşularını gez
             her komsu ve agirlik için:
-
                 yeni=mesafe[dugum]+agirlik
-
                 //daha kısa bir yol varsa güncelle
                 eğer yeni<mesafe[komsu]:
                     mesafe[komsu]=yeni
     //negatif döngü kontrolü
     her dugum için:
         her komsu ve agirlik için:
-
             eğer mesafe[dugum]+agirlik<mesafe[komsu]:
                 "Negatif döngü var" döndür
-
-    mesafe dizisini döndür
+    return mesafe

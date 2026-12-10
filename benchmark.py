@@ -4,7 +4,6 @@ import random
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-
 from Liste_Dijkstra import Dizi_Dijkstra
 from yigin_dijkstra import Dijkstra_yigin
 from bellman_ford import Bellman_Ford
@@ -124,7 +123,6 @@ def performansi_olc(dosya_adi="sonuclar.csv"):
                     karmasiklik=(dugum_sayisi+kenar_sayisi)*math.log2(dugum_sayisi)
                 else:
                     karmasiklik=dugum_sayisi*kenar_sayisi
-
                 ortalama=None
                 oran=None
                 if basarili==tekrar_sayisi:
@@ -147,9 +145,8 @@ def performansi_olc(dosya_adi="sonuclar.csv"):
     else:
         print("başarısız ölçümler var ")
     return sonuclar
-
 if __name__=="__main__":
     try:
         performansi_olc()
     except (OSError,ValueError,csv.Error) as hata:
-        raise SystemExit(f"deney tamamdır{hata}")
+        raise SystemExit(f"deney tamamlanamadı{hata}")
