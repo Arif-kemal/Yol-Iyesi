@@ -47,7 +47,7 @@ def testleri_calistir(test_sayisi=50,tohum=2026):
         baslangic=random.randrange(v)
         if i>0:
             print()
-        print(f"{i+1} {tur} graph\n")
+        print(f"{i+1} {tur} graph")
         try:
             beklenen=Kontrol_Dijkstra(cizge,baslangic)
             if (not isinstance(beklenen,list) or len(beklenen)!=v or beklenen[baslangic]!=0
