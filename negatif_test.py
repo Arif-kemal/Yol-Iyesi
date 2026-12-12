@@ -73,9 +73,13 @@ def negatif_testleri_calistir():
                 if not (i==2 and sira==0 and bulunan==[0,-1,4,3]):
                     cikis_kodu=max(cikis_kodu,1)
 
+    print("\nnegatif kenar sonuclari:")
+    for (ad,_),sayi in zip(algoritmalar,basarilar):
+        print(f"{ad}: {sayi}/{len(negatif_kenar_testleri)}")
+
     for i,(cizge,baslangic) in enumerate(negatif_cevrim_testleri,len(negatif_kenar_testleri)+1):
-        print(f"\n{i}. soru - negatif loop\nbeklenen: negatif loop\n")
-        print("dizi dijkstra: atlandı\nyığın dijkstra: atlandı")
+        print(f"\n{i}.soru-negatif loop\nbeklenen: negatif loop\n")
+        print("dizi dijkstra: atlandi\nyığın dijkstra: atlandi")
         try:
             tespit_edildi=cevrimi_kontrol_et(cizge,baslangic)
         except Exception as hata:
@@ -89,10 +93,7 @@ def negatif_testleri_calistir():
             print("bellman-ford: FAILED\nbulunan: negatif loop tespit edilemedi")
             cikis_kodu=max(cikis_kodu,1)
 
-    print("\nnegatif kenar testleri\n")
-    for (ad,_),sayi in zip(algoritmalar,basarilar):
-        print(f"{ad}: {sayi}/{len(negatif_kenar_testleri)}")
-    print(f"\nnegatif loop testleri\n\nbellman-ford: {cevrim_basarili}/{len(negatif_cevrim_testleri)}")
+    print(f"\nnegatif loop testleri:\nbellman-ford: {cevrim_basarili}/{len(negatif_cevrim_testleri)}")
     return cikis_kodu
 
 if __name__=="__main__":

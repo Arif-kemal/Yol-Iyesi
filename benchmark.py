@@ -3,7 +3,6 @@ import math
 import random
 import time
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from Liste_Dijkstra import Dizi_Dijkstra
 from yigin_dijkstra import Dijkstra_yigin
 from bellman_ford import Bellman_Ford
@@ -52,7 +51,7 @@ def algoritmayi_olc(algoritma,cizge,baslangic,beklenen):
                 durum="FAILED"
         sureler.append(sure)
         durumlar.append(durum)
-        print(f"{tekrar}. tekrar: {sure*1000:.3f} ms {durum}",flush=True)
+        print(f"{tekrar}.tekrar: {sure*1000:.3f} ms {durum}",flush=True)
         if ayrinti:
             print(ayrinti,flush=True)
     return sureler,basarili,durumlar
@@ -67,27 +66,10 @@ def csv_yaz(sonuclar,dosya_adi="sonuclar.csv"):
     for tekrar in range(1,tekrar_sayisi+1):
         basliklar.append(f"durum_{tekrar}")
 
-    dosya_yolu=Path(dosya_adi)
-    #csvyi doğruladıktan sonra hedefe taşı
-    with TemporaryDirectory(dir=dosya_yolu.parent) as gecici_klasor:
-        gecici_yol=Path(gecici_klasor)/dosya_yolu.name
-        with open(gecici_yol,"w",newline="",encoding="utf-8") as dosya:
-            yazici=csv.writer(dosya)
-            yazici.writerow(basliklar)
-            yazici.writerows(sonuclar)
-        with open(gecici_yol,newline="",encoding="utf-8") as dosya:
-            okuyucu=csv.reader(dosya)
-            if next(okuyucu,None)!=basliklar:
-                raise ValueError("csv başlığı geçersiz")
-            deneyler=set()
-            for satir in okuyucu:
-                deney=tuple(satir[:3])
-                if len(satir)!=len(basliklar) or deney in deneyler:
-                    raise ValueError("CSV satırı eksik veya yinelenmiş")
-                deneyler.add(deney)
-            if len(deneyler)!=len(sonuclar):
-                raise ValueError("satır sayısı farklı")
-        gecici_yol.replace(dosya_yolu)
+    with open(dosya_adi,"w",newline="",encoding="utf-8") as dosya:
+        yazici=csv.writer(dosya)
+        yazici.writerow(basliklar)
+        yazici.writerows(sonuclar)
 
 def teorik_deger(ad,dugum_sayisi,kenar_sayisi):
     if ad=="Dizi Dijkstra":
@@ -97,25 +79,18 @@ def teorik_deger(ad,dugum_sayisi,kenar_sayisi):
     return dugum_sayisi*kenar_sayisi
 
 def ciktilari_kaydet(sonuclar,dosya_adi):
-    from grafikler import grafik_ciz,sonuclari_oku
+    from grafikler import grafik_ciz
 
-    csv_yolu=Path(dosya_adi)
-    hedefler=[csv_yolu.parent/"seyrek.png",csv_yolu.parent/"yogun.png",csv_yolu]
-    for hedef in hedefler:
-        if hedef.is_dir():
-            raise IsADirectoryError(f"çıktı yolu bir klasör: {hedef}")
-    #iki grafik de tamamlanana kadar önceki csvyi koru
-    with TemporaryDirectory(dir=csv_yolu.parent) as klasor:
-        gecici=Path(klasor)
-        csv_yaz(sonuclar,gecici/csv_yolu.name)
-        grafik_verisi=sonuclari_oku(gecici/csv_yolu.name)
-        if len(grafik_verisi)!=len(sonuclar):
-            raise ValueError("grafik için geçerli deneyler eksik")
-        for tur in ("seyrek","yogun"):
-            figur=grafik_ciz(grafik_verisi,tur,gecici/f"{tur}.png",pencere=False)
-            figur.clear()
-        for hedef in hedefler:
-            (gecici/hedef.name).replace(hedef)
+    csv_yaz(sonuclar,dosya_adi)
+    klasor=Path(dosya_adi).parent
+    grafik_verisi={}
+    tekrar_sonu=5+tekrar_sayisi
+    for satir in sonuclar:
+        ad,tur,v,e=satir[:4]
+        ortalama,karmasiklik,oran=satir[tekrar_sonu:tekrar_sonu+3]
+        grafik_verisi[tur,ad,v]=(e,ortalama,karmasiklik,oran)
+    for tur in ("seyrek","yogun"):
+        grafik_ciz(grafik_verisi,tur,klasor/f"{tur}.png",pencere=False)
 
 def ozeti_hesapla(sonuclar):
     durumlar={"PASSED":0,"FAILED":0,"ERROR":0}
@@ -136,10 +111,9 @@ def performansi_olc(dosya_adi="sonuclar.csv"):
         for v in boyutlar:
             grup+=1
             e=4*v if tur=="seyrek" else v*v//4
-            tur_adi="seyrek" if tur=="seyrek" else "yoğun"
             if grup>1:
-                print()
-            print(f"{grup} {tur_adi} graph\nV={v} E={e}",flush=True)
+                print("\n")
+            print(f"{grup}. {tur} graph\nV={v} E={e}",flush=True)
             cizge=cizge_uret(v,e)
             cizgeyi_dogrula(cizge,v,e)
             baslangic=random.randrange(v)
@@ -163,12 +137,12 @@ def performansi_olc(dosya_adi="sonuclar.csv"):
                     oran=ortalama/karmasiklik
                     print(f"ortalama: {ortalama*1000:.3f} ms",flush=True)
                 else:
-                    print("ortalama: hesaplanmadı",flush=True)
+                    print("ortalama: hesaplanmadi",flush=True)
                 satir=[ad,tur,v,e,baslangic]+sureler
                 satir+=[ortalama,karmasiklik,oran,basarili]+durumlar
                 sonuclar.append(satir)
             if v>bellman_siniri:
-                print("\nbellman-ford: atlandı",flush=True)
+                print("\nbellman-ford: atlandi",flush=True)
 
     durumlar,_=ozeti_hesapla(sonuclar)
     if durumlar["PASSED"]==len(sonuclar)*tekrar_sayisi:
@@ -185,9 +159,9 @@ if __name__=="__main__":
         print(f"ERROR: {hata}")
         raise SystemExit(2)
     durumlar,toplam_sure=ozeti_hesapla(sonuclar)
-    print("\nbenchmark tamamlandı\n")
-    print(f"deney sayısı: {len(sonuclar)}\ntekrar sayısı: {tekrar_sayisi}\n"
-          f"toplam ölçüm: {sum(durumlar.values())}\n")
-    print(f"başarılı: {durumlar['PASSED']}   başarısız: {durumlar['FAILED']}   hata: {durumlar['ERROR']}")
-    print(f"toplam algoritma süresi: {toplam_sure:.3f} saniye")
+    print("\nbenchmark tamamlandi\n")
+    print(f"deney sayisi: {len(sonuclar)}\ntekrar sayisi: {tekrar_sayisi}\n"
+          f"toplam olcum: {sum(durumlar.values())}")
+    print(f"basarili: {durumlar['PASSED']}   basarisiz: {durumlar['FAILED']}   hata: {durumlar['ERROR']}")
+    print(f"toplam algoritma suresi: {toplam_sure:.3f} saniye")
     raise SystemExit(2 if durumlar["ERROR"] else int(durumlar["FAILED"]>0))

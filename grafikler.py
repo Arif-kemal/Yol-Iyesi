@@ -24,7 +24,7 @@ def sonuclari_oku(dosya_adi="sonuclar.csv"):
         if eksik_alanlar:
             raise ValueError(f"Eksik sütunlar | {', '.join(eksik_alanlar)}")
         durum_var=any(alan in alanlar for alan in durum_alanlari)
-        #yalnızca yedi ölçümdede doğru olnalrı alıyoruz zaten diğer türlü hatalı sonuç çıkarttığı için belirtmeye bile gerek yok
+        #yedi tekrarı da geçen ölçümleri al
         for satir_no,satir in enumerate(okuyucu,2):
             ad=satir["algoritma"]
             cizge_turu=satir["cizge_turu"]
@@ -69,7 +69,6 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
         figur=Figure(figsize=(10.5,5.6),facecolor="white")
         eksen=figur.subplots()
     tum_sureler=[]
-    etiketler=[]
     for ad,(etiket,karmasiklik,renk,isaret) in algoritmalar.items():
         dugumler=[]
         sureler=[]
@@ -84,16 +83,14 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
             _,ortalama,_,_=sonuclar[anahtar]
             sureler.append(ortalama*1000)
         if sureler:
-            eksen.plot(dugumler,sureler,color=renk,marker=isaret,linewidth=1.8)
+            eksen.plot(dugumler,sureler,color=renk,marker=isaret,linewidth=1.8,label=f"{etiket} {karmasiklik}")
             tum_sureler.extend(sureler)
-            etiketler.append((sureler[-1],dugumler[-1],etiket,karmasiklik,renk))
-    figur.suptitle(f"{tur_adi} çizgelerde algoritma performansı",y=0.95,fontsize=15,fontweight="bold")#standartlar sanırım bu vdeioda öyleydi
+    figur.suptitle(f"{tur_adi} çizgelerde algoritma performansı",y=0.95,fontsize=15,fontweight="bold")
     figur.text(0.5,0.89,yogunluk,ha="center",fontsize=11)
     eksen.set_xlabel("düğüm sayısı(V)")
     eksen.set_facecolor("white")
     eksen.set_xticks(dugum_sayilari)
-    sag_sinir=dugum_sayilari[-1]*1.32
-    eksen.set_xlim(0,sag_sinir)
+    eksen.set_xlim(0,dugum_sayilari[-1]*1.05)
     eksen.tick_params(axis="x",labelsize=9)
     eksen.margins(y=0.12)
     logaritmik=len(tum_sureler)>0 and min(tum_sureler)>0
@@ -104,28 +101,9 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
         eksen.set_ylabel("ortalama çalışma süresi (ms)")
     eksen.set_axisbelow(True)
     eksen.grid(color="#dce2e7",linewidth=0.7)
-    alt,ust=eksen.get_ylim()
-    if logaritmik:
-        alt,ust=math.log10(alt),math.log10(ust)
-    etiketler.sort()
-    bosluk=0.12
-    alt_sinir=0.08
-    for i,(sure,dugum,etiket,karmasiklik,renk) in enumerate(etiketler):
-        if logaritmik:
-            yukseklik=math.log10(sure)
-        else:
-            yukseklik=sure
-        konum=(yukseklik-alt)/(ust-alt)
-        if dugum<dugum_sayilari[-1]:
-            konum-=0.14
-        ust_sinir=0.92-(len(etiketler)-i-1)*bosluk
-        konum=max(alt_sinir,min(konum,ust_sinir))
-        alt_sinir=konum+bosluk
-        eksen.annotate(f"{etiket}\n{karmasiklik}",xy=(dugum,sure),
-                       xytext=(dugum/sag_sinir+0.025,konum),textcoords="axes fraction",
-                       color=renk,fontsize=9,va="center",
-                       arrowprops={"arrowstyle":"-","color":renk,"linestyle":":","linewidth":0.8})
-    if not etiketler:
+    if tum_sureler:
+        eksen.legend()
+    else:
         eksen.text(0.5,0.5,"geçerli ölçüm bulamadım",ha="center",va="center",transform=eksen.transAxes)
 
     figur.text(0.5,0.028,"V: Düğüm sayısı    E: Kenar sayısı    Her ölçüm 7 tekrarın ortalamasıdır.\n"
@@ -137,31 +115,21 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
     return figur
 
 def turkce_sayi(deger,basamak=3):
-    yazi=f"{deger:,.{basamak}f}".translate(str.maketrans(",.",".,"))
-    if "," in yazi:
-        yazi=yazi.rstrip("0").rstrip(",")
-    return yazi
-
-def bilimsel_oran(deger):
-    if deger==0:
-        return "0"
-    katsayi,us=f"{deger:.5e}".split("e")
-    ust_yazi=str(int(us)).translate(str.maketrans("-0123456789","⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-    return f"{turkce_sayi(float(katsayi),5)} × 10{ust_yazi}"
+    yazi=f"{deger:.{basamak}f}"
+    if "." in yazi:
+        yazi=yazi.rstrip("0").rstrip(".")
+    return yazi.replace(".",",")
 
 def tabloyu_yaz(sonuclar):
-    baslik=f"{'Algoritma':<15} {'Çizge':<6} {'Düğüm':>5} {'Kenar':>7} {'Ort. (s)':>11} {'Teorik T':>11} {'Süre / T (s)':>12}"
-    print(f"\n{baslik}")
-    print("-"*len(baslik))
-    for cizge_turu,ad,dugum_sayisi in sorted(sonuclar):
+    for cizge_turu,ad,dugum_sayisi in sorted(sonuclar,key=lambda anahtar:(anahtar[0],anahtar[2],anahtar[1])):
         kenar_sayisi,ortalama,karmasiklik,oran=sonuclar[cizge_turu,ad,dugum_sayisi]
-        etiket=algoritmalar[ad][0]
-        tur_adi=cizge_turleri[cizge_turu][0]
-        print(f"{etiket:<15} {tur_adi:<6} {dugum_sayisi:>5} {kenar_sayisi:>7} "
-              f"{turkce_sayi(ortalama,8):>11} {turkce_sayi(karmasiklik):>11} {bilimsel_oran(oran):>12}")
+        etiket=algoritmalar[ad][0].lower()
+        sure=f"{ortalama*1000:.2f}".replace(".",",")
+        print(f"{etiket} | {cizge_turu} | d.{dugum_sayisi} | k.{kenar_sayisi} | ort. {sure} ms | "
+              f"teorik: {turkce_sayi(karmasiklik,2)} | oran: {turkce_sayi(oran,10)}")
 
 if __name__=="__main__":
-    import matplotlib.pyplot as plt#çağırmayı unutmuşum
+    import matplotlib.pyplot as plt
     try:
         sonuclar=sonuclari_oku()
     except (OSError,ValueError,csv.Error) as hata:
