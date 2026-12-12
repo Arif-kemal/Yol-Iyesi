@@ -22,7 +22,7 @@ def sonuclari_oku(dosya_adi="sonuclar.csv"):
         alanlar=okuyucu.fieldnames or []
         eksik_alanlar=[alan for alan in gerekli_alanlar if alan not in alanlar]
         if eksik_alanlar:
-            raise ValueError(f"Eksik sütunlar | {', '.join(eksik_alanlar)}")
+            raise ValueError(f"Eksik sütunlar: {', '.join(eksik_alanlar)}")
         durum_var=any(alan in alanlar for alan in durum_alanlari)
         #yedi tekrarı da geçen ölçümleri al
         for satir_no,satir in enumerate(okuyucu,2):
@@ -56,7 +56,7 @@ def sonuclari_oku(dosya_adi="sonuclar.csv"):
                     raise ValueError("yinelenen ölçüm")
                 sonuclar[anahtar]=(kenar_sayisi,ortalama,karmasiklik,oran)
             except (TypeError,ValueError) as hata:
-                print(f"Geçersiz sonuç | Satır {satir_no} | {ad} | {cizge_turu} | V={satir['dugum_sayisi']} | {hata}")
+                print(f"Geçersiz sonuç satır {satir_no}: {ad} {cizge_turu} V={satir['dugum_sayisi']}  {hata}")
     return sonuclar
 
 def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
@@ -77,7 +77,7 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
                 continue
             anahtar=(cizge_turu,ad,dugum_sayisi)
             if anahtar not in sonuclar:
-                print(f"eksik bir ölçme oldu| {etiket} | {tur_adi} | V={dugum_sayisi}")
+                print(f"eksik bir ölçme oldu: {etiket} {tur_adi} V={dugum_sayisi}")
                 continue
             dugumler.append(dugum_sayisi)
             _,ortalama,_,_=sonuclar[anahtar]
@@ -96,9 +96,9 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
     logaritmik=len(tum_sureler)>0 and min(tum_sureler)>0
     if logaritmik:
         eksen.set_yscale("log")
-        eksen.set_ylabel("ortalama çalışma süresi(ms,log ölçek)")
+        eksen.set_ylabel("ortalama çalışma süresi")
     else:
-        eksen.set_ylabel("ortalama çalışma süresi (ms)")
+        eksen.set_ylabel("ortalama çalışma süresi ms")
     eksen.set_axisbelow(True)
     eksen.grid(color="#dce2e7",linewidth=0.7)
     if tum_sureler:
@@ -106,7 +106,7 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
     else:
         eksen.text(0.5,0.5,"geçerli ölçüm bulamadım",ha="center",va="center",transform=eksen.transAxes)
 
-    figur.text(0.5,0.028,"V: Düğüm sayısı    E: Kenar sayısı    Her ölçüm 7 tekrarın ortalamasıdır.\n"
+    figur.text(0.5,0.028,"V:düğüm sayısı    E:kenar sayısı    ölçümler 7 denemenin ortudur\n"
                "zaman düz bir çemberdir",ha="center",fontsize=9)
     figur.subplots_adjust(left=0.10,right=0.965,bottom=0.19,top=0.84)
     if dosya_adi is None:
@@ -114,26 +114,23 @@ def grafik_ciz(sonuclar,cizge_turu,dosya_adi=None,pencere=True):
     figur.savefig(dosya_adi,dpi=300)
     return figur
 
-def turkce_sayi(deger,basamak=3):
-    yazi=f"{deger:.{basamak}f}"
-    if "." in yazi:
-        yazi=yazi.rstrip("0").rstrip(".")
-    return yazi.replace(".",",")
-
 def tabloyu_yaz(sonuclar):
     for cizge_turu,ad,dugum_sayisi in sorted(sonuclar,key=lambda anahtar:(anahtar[0],anahtar[2],anahtar[1])):
-        kenar_sayisi,ortalama,karmasiklik,oran=sonuclar[cizge_turu,ad,dugum_sayisi]
+        kenar_sayisi,ortalama,karmasiklik,_=sonuclar[cizge_turu,ad,dugum_sayisi]
         etiket=algoritmalar[ad][0].lower()
-        sure=f"{ortalama*1000:.2f}".replace(".",",")
-        print(f"{etiket} | {cizge_turu} | d.{dugum_sayisi} | k.{kenar_sayisi} | ort. {sure} ms | "
-              f"teorik: {turkce_sayi(karmasiklik,2)} | oran: {turkce_sayi(oran,10)}")
-
+        ortalama_ms=ortalama*1000
+        sure=f"{ortalama_ms:.3f}".replace(".",",")
+        teorik=f"{karmasiklik:.2f}".rstrip("0").rstrip(".").replace(".",",")
+        katsayi,us=f"{ortalama_ms/karmasiklik:.5e}".split("e")
+        katsayi=katsayi.rstrip("0").rstrip(".").replace(".",",")
+        oran=f"{katsayi}*10^{int(us)}" if ortalama_ms else "0"
+        print(f"{etiket} {cizge_turu} d.{dugum_sayisi} k.{kenar_sayisi} ort. {sure} ms  teorik: {teorik}  oran: {oran}")
 if __name__=="__main__":
     import matplotlib.pyplot as plt
     try:
         sonuclar=sonuclari_oku()
     except (OSError,ValueError,csv.Error) as hata:
-        raise SystemExit(f"sonuclar.csv okuyamadım | {hata}")
+        raise SystemExit(f"sonuclar.csv okuyamadım: {hata}")
     for cizge_turu in cizge_turleri:
         grafik_ciz(sonuclar,cizge_turu)
     tabloyu_yaz(sonuclar)

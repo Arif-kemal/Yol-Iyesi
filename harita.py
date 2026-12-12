@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from rota import rota_hesapla
 bursa_tekrar_sayisi=7
 ornek_ciftler=((2035,1420),(1993,2338),(254,2395))
-#burdaki kodların çoğunluğu önceki kodlar+githubdaki movit yada opensreetmapdeki örenkleri AI ile bize uygun hale getirerek kodladım
+#burdaki kodların çoğunluğu önceki kodlar+githubdaki movit yada opensreetmapdeki örenkleri ai ile bize uygun hale getirerek kodladım
 def mesafe_hesapla(konum1,konum2):#burdaki hesaplamalar mesela direkt repodaki işlemleri çektim
     enlem1,boylam1=konum1
     enlem2,boylam2=konum2
@@ -72,14 +72,14 @@ def harita_yukle(dosya_adi="Bursa/bursa.json"):
 
 def deneyleri_yazdir(cizge,konumlar,deneyler):
     durum_sayilari={"PASSED":0,"FAILED":0,"ERROR":0}
-    print("Düğüm sayısı =",len(cizge))
-    print("Yönlü kenar sayısı =",sum(len(komsular) for komsular in cizge))
+    print(f"Düğüm sayısı: {len(cizge)}")
+    print(f"Kenar sayısı: {sum(len(komsular) for komsular in cizge)}")
     for i,deney in enumerate(deneyler,1):
         baslangic,hedef=deney["baslangic"],deney["hedef"]
-        print(f"\nRota {i} | {baslangic}->{hedef}")
-        print(f"Başlangıç {konumlar[baslangic]} | Hedef {konumlar[hedef]}")
+        print(f"\n{i}. rota")
+        print(f"başlangıç: {baslangic}  hedef: {hedef}")
         if deney["referans_hatasi"]:
-            print(f"NetworkX | ERROR | {deney['referans_hatasi']}")
+            print(f"NetworkX: ERROR  {deney['referans_hatasi']}")
         for ad,sonuc in deney["sonuclar"].items():
             mesafe=sonuc["mesafe"]
             if mesafe==math.inf:
@@ -91,9 +91,8 @@ def deneyleri_yazdir(cizge,konumlar,deneyler):
             ortalama=sonuc["ortalama_ms"]
             sure_yazisi="-"
             if ortalama is not None:
-                sure_yazisi=f"{ortalama:.3f} ms"
-            print(f"{ad} | {sonuc['durum']} | {mesafe_yazisi} | Ortalama {sure_yazisi}")
-
+                sure_yazisi=f"{ortalama:.3f}".replace(".",",")+" ms"
+            print(f"{ad.lower()}: {mesafe_yazisi}  {sure_yazisi}  {sonuc['durum']}")
             ayrinti=""
             for _,durum,_,aciklama in sonuc["olcumler"]:
                 durum_sayilari[durum]+=1
@@ -102,12 +101,12 @@ def deneyleri_yazdir(cizge,konumlar,deneyler):
             if ayrinti:
                 print(ayrinti)
         for sira,(_,uzunluk) in enumerate(deney["alternatifler"],1):
-            print(f"Alternatif {sira} | {uzunluk} m")
+            print(f"Alternatif {sira}: {uzunluk} m")
         if not deney["alternatifler"]:
             print("denemelerde alternatif bulamadık")
     olcum_sayisi=sum(durum_sayilari.values())
-    print(f"\n{len(deneyler)} rota, {olcum_sayisi} ölçüm | PASSED {durum_sayilari['PASSED']} | "
-          f"FAILED {durum_sayilari['FAILED']} | ERROR {durum_sayilari['ERROR']}")
+    print(f"\n{len(deneyler)} rota, {olcum_sayisi} ölçüm  PASSED {durum_sayilari['PASSED']}  "
+          f"FAILED {durum_sayilari['FAILED']}  ERROR {durum_sayilari['ERROR']}")
 def deneyleri_yap(cizge,konumlar,ciftler=None,yazdir=True):
     if ciftler is None:
         ciftler=ornek_ciftler
@@ -158,10 +157,10 @@ def csv_yaz(deneyler,konumlar,dosya_adi="Bursa/rota_sonuclari.csv"):
         with open(gecici_dosya,newline="",encoding="utf-8") as dosya:
             yazilanlar=list(csv.reader(dosya))
         if len(yazilanlar)!=len(satirlar)+1 or yazilanlar[0]!=baslik:
-            raise ValueError("Rota CSV dosyası eksik.")
+            raise ValueError("Rota CSV dosyası eksik")
         for satir in yazilanlar[1:]:
             if len(satir)!=len(baslik):
-                raise ValueError("Rota CSV satırı geçersiz.")
+                raise ValueError("Rota CSV satırı geçersiz")
         gecici_dosya.replace(hedef_dosya)
     return True
 if __name__=="__main__":
